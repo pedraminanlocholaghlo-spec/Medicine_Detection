@@ -1,0 +1,19 @@
+{
+  "rec_model": "arabic_PP-OCRv5_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "قرص  ميلی گرم تاريخ انقضا دور از دسترس كودکان",
+      "ocr_confidence": 0.8738,
+      "bounding_box": [
+        11,
+        10,
+        838,
+        78
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    409.1
+  ]
+}

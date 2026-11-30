@@ -185,6 +185,13 @@ def main() -> int:
             print(f"[{index}/{len(items)}] {item['image_name']}: ERROR {error}")
             errors += 1
             continue
+        except Exception as error:  # L-04: keep the run alive, count the loss
+            print(
+                f"[{index}/{len(items)}] {item['image_name']}: UNEXPECTED ERROR "
+                f"{type(error).__name__}: {error}"
+            )
+            errors += 1
+            continue
 
         performance.add(result["processing_time_ms"])
         for stage, value in result["timings_ms"].items():
@@ -288,8 +295,15 @@ def main() -> int:
         for stage, values in stage_totals.items()
     }
 
+    def _relative(path) -> str:
+        """L-06: keep machine-specific absolute paths out of the report."""
+        try:
+            return str(Path(path).resolve().relative_to(ROOT))
+        except ValueError:
+            return Path(path).name
+
     report = {
-        "labels_file": str(args.labels),
+        "labels_file": _relative(args.labels),
         "subset": args.subset,
         "unique_labels": len(dataset.labels),
         "duplicate_rows": dataset.duplicate_rows,

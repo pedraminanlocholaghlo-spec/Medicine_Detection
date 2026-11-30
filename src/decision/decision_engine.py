@@ -2,6 +2,9 @@
 
 `match_score` is a RapidFuzz text-similarity score on a 0..100 scale. It is
 NOT a calibrated probability of correct medical identification.
+
+The ambiguity check lives in ONE place (candidate_ranker.ambiguity, audit
+L-02); this module only chooses which margin to pass and builds the decision.
 """
 from __future__ import annotations
 
@@ -53,10 +56,9 @@ def decide(
         threshold = config.match_threshold
         ambiguity_margin = config.ambiguity_margin
 
-    if config is not None:
-        is_ambiguous, alternatives = ambiguity(ranked, config)
-    else:
-        is_ambiguous, alternatives = _ambiguity_from_margin(ranked, ambiguity_margin)
+    # Single ambiguity implementation (L-02): near-ties within the margin, or
+    # any exact score tie, are flagged so the user sees the alternatives.
+    is_ambiguous, alternatives = ambiguity(ranked, ambiguity_margin)
 
     best = ranked.best
     if best is None or best.match_score < threshold:
@@ -88,14 +90,3 @@ def decide(
         candidates=[candidate.to_dict() for candidate in ranked.candidates],
         ocr_confidence=best.ocr_confidence,
     )
-
-
-def _ambiguity_from_margin(ranked: RankedCandidates, margin: float) -> tuple[bool, list[str]]:
-    candidates = ranked.candidates
-    if len(candidates) < 2:
-        return False, []
-    top = candidates[0].match_score
-    alternatives = [
-        item.medicine_label for item in candidates[1:] if top - item.match_score <= margin
-    ]
-    return bool(alternatives), alternatives

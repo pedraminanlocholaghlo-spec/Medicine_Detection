@@ -1,0 +1,685 @@
+{
+  "experiment": "M-07 confidence-aware decision (offline replay of stored OCR outputs)",
+  "note": "mechanism experiment - NOT accuracy evidence; floors below 0.30 not simulable",
+  "floors": [
+    0.3,
+    0.45,
+    0.6,
+    0.75
+  ],
+  "images": [
+    {
+      "image": "syn_fa_001",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.9952,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_001",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.589,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_034",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.9997,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_034",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.6484,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_036",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.9341,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_036",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.5367,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_038",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.7942,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_038",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.5115,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_039",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.9967,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_039",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.3724,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_061",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.8738,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_061",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.3587,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 0,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_062",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.9191,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 100.0,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "syn_fa_062",
+      "known_truth": null,
+      "regions_total": 1,
+      "min_region_confidence": 0.7984,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 84.21052631578947,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 84.21052631578947,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 84.21052631578947,
+          "regions_kept": 1,
+          "regions_total": 1
+        },
+        "0.75": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 84.21052631578947,
+          "regions_kept": 1,
+          "regions_total": 1
+        }
+      }
+    },
+    {
+      "image": "test1",
+      "known_truth": "AMOXICILLIN",
+      "regions_total": 8,
+      "min_region_confidence": 0.7955,
+      "default_matches_truth": true,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 60.86956521739131,
+          "regions_kept": 8,
+          "regions_total": 8
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 60.86956521739131,
+          "regions_kept": 8,
+          "regions_total": 8
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 60.86956521739131,
+          "regions_kept": 8,
+          "regions_total": 8
+        },
+        "0.75": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 60.86956521739131,
+          "regions_kept": 8,
+          "regions_total": 8
+        }
+      }
+    },
+    {
+      "image": "test1",
+      "known_truth": "AMOXICILLIN",
+      "regions_total": 8,
+      "min_region_confidence": 0.7307,
+      "default_matches_truth": true,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 73.6842105263158,
+          "regions_kept": 8,
+          "regions_total": 8
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 73.6842105263158,
+          "regions_kept": 8,
+          "regions_total": 8
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "AMOXICILLIN",
+          "match_score": 73.6842105263158,
+          "regions_kept": 8,
+          "regions_total": 8
+        },
+        "0.75": {
+          "status": "UNKNOWN",
+          "suggested_medicine": null,
+          "match_score": null,
+          "regions_kept": 7,
+          "regions_total": 8
+        }
+      }
+    },
+    {
+      "image": "test2",
+      "known_truth": "METRONIDAZOLE",
+      "regions_total": 19,
+      "min_region_confidence": 0.3345,
+      "default_matches_truth": true,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METRONIDAZOLE",
+          "match_score": 100.0,
+          "regions_kept": 19,
+          "regions_total": 19
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METRONIDAZOLE",
+          "match_score": 100.0,
+          "regions_kept": 15,
+          "regions_total": 19
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METRONIDAZOLE",
+          "match_score": 100.0,
+          "regions_kept": 14,
+          "regions_total": 19
+        },
+        "0.75": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METRONIDAZOLE",
+          "match_score": 100.0,
+          "regions_kept": 14,
+          "regions_total": 19
+        }
+      }
+    },
+    {
+      "image": "test2",
+      "known_truth": "METRONIDAZOLE",
+      "regions_total": 14,
+      "min_region_confidence": 0.5415,
+      "default_matches_truth": false,
+      "outcomes": {
+        "0.3": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METFORMIN",
+          "match_score": 66.66666666666667,
+          "regions_kept": 14,
+          "regions_total": 14
+        },
+        "0.45": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METFORMIN",
+          "match_score": 66.66666666666667,
+          "regions_kept": 14,
+          "regions_total": 14
+        },
+        "0.6": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METFORMIN",
+          "match_score": 66.66666666666667,
+          "regions_kept": 12,
+          "regions_total": 14
+        },
+        "0.75": {
+          "status": "SUGGESTED",
+          "suggested_medicine": "METFORMIN",
+          "match_score": 66.66666666666667,
+          "regions_kept": 9,
+          "regions_total": 14
+        }
+      }
+    }
+  ],
+  "compared_images": 18,
+  "suggestion_changes_by_floor": {
+    "0.3": 0,
+    "0.45": 0,
+    "0.6": 0,
+    "0.75": 1
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "startup_ms": 2477.8,
+  "ocr_model_load_ms": 2475.4,
+  "config": {
+    "max_image_side": 960,
+    "ocr_det_model": "PP-OCRv5_mobile_det",
+    "ocr_rec_model": "arabic_PP-OCRv5_mobile_rec",
+    "ocr_rec_batch_size": 16
+  },
+  "summary": {
+    "total_processed": 6,
+    "average_processing_time_ms": 2462.2,
+    "median_processing_time_ms": 2468.2,
+    "max_processing_time_ms": 3301.2,
+    "min_processing_time_ms": 1625.5,
+    "p95_processing_time_ms": 3301.2,
+    "under_6_seconds": true
+  },
+  "average_stage_ms": {
+    "image_loading": 41.0,
+    "preprocessing": 12.3,
+    "ocr": 2402.3,
+    "normalization": 6.1,
+    "exact_matching": 0.0,
+    "fuzzy_matching": 0.3,
+    "ranking": 0.1
+  },
+  "per_image": [
+    {
+      "image": "test1.jpg",
+      "runs_ms": [
+        1627.7,
+        1660.7,
+        1625.5
+      ],
+      "average_ms": 1638.0,
+      "max_ms": 1660.7
+    },
+    {
+      "image": "test2.jpg",
+      "runs_ms": [
+        3275.6,
+        3301.2,
+        3282.8
+      ],
+      "average_ms": 3286.5,
+      "max_ms": 3301.2
+    }
+  ]
+}

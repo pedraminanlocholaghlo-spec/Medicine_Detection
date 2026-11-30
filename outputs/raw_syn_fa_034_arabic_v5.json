@@ -1,0 +1,19 @@
+{
+  "rec_model": "arabic_PP-OCRv5_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "پروپرانولول",
+      "ocr_confidence": 0.9997,
+      "bounding_box": [
+        14,
+        11,
+        246,
+        76
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    284.5
+  ]
+}

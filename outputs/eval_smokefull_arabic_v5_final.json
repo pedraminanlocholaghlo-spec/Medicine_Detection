@@ -1,0 +1,121 @@
+{
+  "labels_file": "dataset/annotations/labels_full_smoke.csv",
+  "subset": "tuning",
+  "unique_labels": 192,
+  "duplicate_rows": 2,
+  "threshold": 60.0,
+  "overall": {
+    "total_processed": 2,
+    "correct_suggestions": 2,
+    "incorrect_suggestions": 0,
+    "unknown_results": 0,
+    "errors": 0,
+    "suggestion_rate": 1.0,
+    "wrong_suggestion_rate": 0.0,
+    "accuracy_on_suggestions": 1.0,
+    "average_processing_time_ms": 2382.6,
+    "max_processing_time_ms": 3250.2,
+    "p95_processing_time_ms": 3250.2,
+    "under_6_seconds": true,
+    "model_load_ms": 2440.9
+  },
+  "top_k": {
+    "evaluated": 2,
+    "top1_hit_rate": 1.0,
+    "top3_hit_rate": 1.0,
+    "top5_hit_rate": 1.0,
+    "note": "Independent of the threshold: is the true medicine among the candidates at all?"
+  },
+  "negatives": {
+    "total_processed": 0,
+    "correct_unknown": 0,
+    "false_suggestions": 0,
+    "correct_unknown_rate": null,
+    "false_suggestion_rate": null,
+    "note": "Medicines NOT in labels.csv: the correct answer is UNKNOWN."
+  },
+  "average_stage_times_ms": {
+    "image_loading": 12.2,
+    "preprocessing": 14.4,
+    "ocr": 2349.0,
+    "normalization": 6.6,
+    "exact_matching": 0.0,
+    "fuzzy_matching": 0.3,
+    "ranking": 0.1,
+    "total": 2382.6
+  },
+  "results": [
+    {
+      "image_name": "test1.jpg",
+      "kind": "in_dataset",
+      "medicine_label": "AMOXICILLIN",
+      "status": "SUGGESTED",
+      "suggested_medicine": "AMOXICILLIN",
+      "match_score": 70.6,
+      "matched_text": "CILLIN",
+      "outcome": "correct",
+      "truth_rank": 1,
+      "top1_label": "AMOXICILLIN",
+      "top1_score": 70.6,
+      "candidates": [
+        [
+          "AMOXICILLIN",
+          70.6
+        ],
+        [
+          "PENICILLIN V",
+          70.6
+        ],
+        [
+          "TRAMADOL",
+          66.7
+        ],
+        [
+          "MEROPENEM",
+          62.5
+        ],
+        [
+          "MECLIZINE",
+          58.8
+        ]
+      ],
+      "processing_time_ms": 1514.9
+    },
+    {
+      "image_name": "test2.jpg",
+      "kind": "in_dataset",
+      "medicine_label": "METRONIDAZOLE",
+      "status": "SUGGESTED",
+      "suggested_medicine": "METRONIDAZOLE",
+      "match_score": 100.0,
+      "matched_text": "متروماکس",
+      "outcome": "correct",
+      "truth_rank": 1,
+      "top1_label": "METRONIDAZOLE",
+      "top1_score": 100.0,
+      "candidates": [
+        [
+          "METRONIDAZOLE",
+          100.0
+        ],
+        [
+          "MELATONIN",
+          66.7
+        ],
+        [
+          "MEROPENEM",
+          66.7
+        ],
+        [
+          "METFORMIN",
+          66.7
+        ],
+        [
+          "KETOROLAC",
+          62.5
+        ]
+      ],
+      "processing_time_ms": 3250.2
+    }
+  ]
+}

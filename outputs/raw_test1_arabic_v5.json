@@ -1,0 +1,90 @@
+{
+  "rec_model": "arabic_PP-OCRv5_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "kcill500",
+      "ocr_confidence": 0.9394,
+      "bounding_box": [
+        147,
+        259,
+        272,
+        311
+      ]
+    },
+    {
+      "text": "Amol",
+      "ocr_confidence": 0.7955,
+      "bounding_box": [
+        77,
+        290,
+        153,
+        325
+      ]
+    },
+    {
+      "text": "apsule",
+      "ocr_confidence": 0.9974,
+      "bounding_box": [
+        159,
+        311,
+        215,
+        339
+      ]
+    },
+    {
+      "text": "cillin",
+      "ocr_confidence": 0.9821,
+      "bounding_box": [
+        167,
+        345,
+        202,
+        360
+      ]
+    },
+    {
+      "text": "Ame",
+      "ocr_confidence": 0.8052,
+      "bounding_box": [
+        106,
+        358,
+        151,
+        378
+      ]
+    },
+    {
+      "text": "Ebne Hay",
+      "ocr_confidence": 0.9488,
+      "bounding_box": [
+        174,
+        365,
+        236,
+        383
+      ]
+    },
+    {
+      "text": "Amecille",
+      "ocr_confidence": 0.8543,
+      "bounding_box": [
+        115,
+        530,
+        272,
+        602
+      ]
+    },
+    {
+      "text": "apsule",
+      "ocr_confidence": 0.9998,
+      "bounding_box": [
+        207,
+        581,
+        260,
+        616
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    1559.2,
+    1606.4
+  ]
+}

@@ -58,11 +58,24 @@ def test_controlled_ocr_correction_matches_exactly():
 
 
 def test_fuzzy_match_prefers_correct_drug():
-    ranked, _ = recognize([region("AMOXICILIN")], names=("AMOXICILLIN", "AMPICILLIN"))
+    ranked, decision = recognize([region("AMOXICILIN")], names=("AMOXICILLIN", "AMPICILLIN"))
     assert ranked.best.medicine_label == "AMOXICILLIN"
-    second = ranked.candidates[1]
-    assert second.medicine_label == "AMPICILLIN"
-    assert second.match_score < ranked.best.match_score
+    assert ranked.best.match_score >= 90
+    assert decision.status == "SUGGESTED"
+    # AMPICILLIN reaches the high-evidence override bar (ratio 80.0: the keys
+    # are near-identical), so it MAY appear as an alternative - but strictly
+    # below the winner. Suffix-only lookalikes below the bar never appear.
+    ampicillin = [c for c in ranked.candidates if c.medicine_label == "AMPICILLIN"]
+    if ampicillin:
+        assert ampicillin[0].match_score < ranked.best.match_score
+
+
+def test_shared_prefix_lookalikes_still_compete():
+    # Drugs that genuinely share the query's beginning keep competing and the
+    # stronger evidence wins (PREDNISOLONE vs PREDNISONE: prefix "PREDNISO").
+    ranked, _ = recognize([region("PREDNISOLNE")], names=("PREDNISOLONE", "PREDNISONE"))
+    assert ranked.best.medicine_label == "PREDNISOLONE"
+    assert any(c.medicine_label == "PREDNISONE" for c in ranked.candidates)
 
 
 def test_split_name_across_lines_uses_boxes():
@@ -147,7 +160,7 @@ def test_similar_candidates_are_flagged_ambiguous():
             Candidate("AMOXICILLINA", 97.0, "AMOXICILLIN", 0.9, "FUZZY"),
         ]
     )
-    is_ambiguous, alternatives = ambiguity(ranked, cfg)
+    is_ambiguous, alternatives = ambiguity(ranked, cfg.ambiguity_margin)
     assert is_ambiguous is True
     assert alternatives == ["AMOXICILLINA"]
 

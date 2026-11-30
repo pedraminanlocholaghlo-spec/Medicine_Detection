@@ -1,0 +1,79 @@
+{
+  "startup_ms": 2579.5,
+  "ocr_model_load_ms": 2575.0,
+  "config": {
+    "max_image_side": 960,
+    "ocr_det_model": "PP-OCRv5_mobile_det",
+    "ocr_rec_model": "arabic_PP-OCRv5_mobile_rec",
+    "ocr_rec_batch_size": 16
+  },
+  "summary": {
+    "total_processed": 20,
+    "average_processing_time_ms": 1466.8,
+    "median_processing_time_ms": 1088.0,
+    "max_processing_time_ms": 3340.5,
+    "min_processing_time_ms": 340.7,
+    "p95_processing_time_ms": 3340.5,
+    "under_6_seconds": true
+  },
+  "average_stage_ms": {
+    "image_loading": 20.9,
+    "preprocessing": 9.6,
+    "ocr": 1432.0,
+    "normalization": 1.2,
+    "exact_matching": 0.0,
+    "fuzzy_matching": 3.1,
+    "ranking": 0.0
+  },
+  "peak_rss_mb": 767.9,
+  "per_image": [
+    {
+      "image": "test1.jpg",
+      "runs_ms": [
+        1834.8,
+        1705.8,
+        1723.4,
+        1692.0,
+        1807.9
+      ],
+      "average_ms": 1752.8,
+      "max_ms": 1834.8
+    },
+    {
+      "image": "test2.jpg",
+      "runs_ms": [
+        3260.0,
+        3340.5,
+        3320.9,
+        3290.1,
+        3246.8
+      ],
+      "average_ms": 3291.7,
+      "max_ms": 3340.5
+    },
+    {
+      "image": "syn_fa_034.png",
+      "runs_ms": [
+        383.5,
+        341.0,
+        362.8,
+        372.9,
+        340.7
+      ],
+      "average_ms": 360.2,
+      "max_ms": 383.5
+    },
+    {
+      "image": "syn_fa_062.png",
+      "runs_ms": [
+        480.3,
+        444.2,
+        484.0,
+        437.0,
+        467.2
+      ],
+      "average_ms": 462.5,
+      "max_ms": 484.0
+    }
+  ]
+}

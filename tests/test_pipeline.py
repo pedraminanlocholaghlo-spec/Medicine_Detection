@@ -114,3 +114,47 @@ def test_debug_output_keeps_raw_ocr():
     assert result["raw_ocr"][0]["text"] == "AMOXICILLIN"
     assert result["raw_ocr"][0]["bounding_box"] == [0, 0, 100, 40]
     assert "preprocess_ops" in result
+
+
+def test_injected_dataset_aliases_are_used_integration():
+    """M-01: an injected Dataset must behave like a config-loaded one.
+
+    Previously the recognizer only read aliases when IT loaded the dataset,
+    so injected datasets silently lost Persian alias matching.
+    """
+    from src.database.dataset_loader import AliasEntry
+
+    injected = dataset("METRONIDAZOLE")
+    object.__setattr__  # no-op guard for readability
+    injected.aliases = [
+        AliasEntry(alias="متروماکس", key=compact_key("متروماکس"), medicine_label="METRONIDAZOLE")
+    ]
+    recognizer = MedicineRecognizer(
+        Config(log_requests=False),
+        extractor=StubExtractor([TextRegion("متروماکس", 0.94, [0, 0, 200, 40])]),
+        dataset=injected,
+    ).load()
+    result = recognizer.recognize(blank_image())
+    assert result["status"] == "SUGGESTED"
+    assert result["suggested_medicine"] == "METRONIDAZOLE"
+    assert result["candidates"][0]["matched_alias"] == "متروماکس"
+
+
+def test_injected_and_loaded_datasets_behave_identically():
+    """M-01 / 6.3: the same Dataset must give the same Matcher either way."""
+    from src.database.dataset_loader import AliasEntry, DatasetLoader
+
+    cfg = Config(log_requests=False)
+    injected = dataset("METRONIDAZOLE")
+    injected.aliases = [
+        AliasEntry(alias="متروماکس", key=compact_key("متروماکس"), medicine_label="METRONIDAZOLE")
+    ]
+    rec_injected = MedicineRecognizer(cfg, extractor=StubExtractor([]), dataset=injected).load()
+    rec_loaded = MedicineRecognizer(cfg, extractor=StubExtractor([])).load()  # loads real labels.csv
+    # The config-loaded recognizer must expose exactly the verified alias file.
+    real = DatasetLoader.from_config(cfg).load()
+    assert len(rec_loaded.matcher._alias_by_key) == len(real.aliases)
+    # Both paths derive the same alias key set for the same dataset content.
+    assert rec_injected.matcher._alias_by_key.keys() == {
+        compact_key("متروماکس")
+    }

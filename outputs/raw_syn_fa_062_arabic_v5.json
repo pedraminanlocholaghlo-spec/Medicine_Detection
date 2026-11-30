@@ -1,0 +1,19 @@
+{
+  "rec_model": "arabic_PP-OCRv5_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "آموكسيسيلين كيسول",
+      "ocr_confidence": 0.9191,
+      "bounding_box": [
+        12,
+        16,
+        599,
+        71
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    378.7
+  ]
+}

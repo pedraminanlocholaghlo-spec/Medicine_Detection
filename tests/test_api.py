@@ -9,6 +9,7 @@ from src.database.dataset_loader import Dataset, MedicineLabel
 from src.ocr.text_detector import TextRegion
 from src.pipeline import MedicineRecognizer
 from src.text_processing.normalizer import compact_key
+import time
 
 
 class StubExtractor:
@@ -155,3 +156,98 @@ def test_empty_manual_name_is_rejected(client):
 def test_unknown_request_id_returns_404(client):
     response = client.post("/api/confirm", json={"request_id": "does-not-exist", "accepted": True})
     assert response.status_code == 404
+
+
+# ------------------------------------------------- H-05 concurrency behaviour
+
+class SlowExtractor(StubExtractor):
+    """Simulates PaddleOCR latency (blocking inference inside the worker)."""
+
+    def __init__(self, regions, delay):
+        super().__init__(regions)
+        self.delay = delay
+
+    def extract(self, image):
+        time.sleep(self.delay)
+        return super().extract(image)
+
+
+class ExplodingExtractor(StubExtractor):
+    def extract(self, image):
+        raise RuntimeError("paddle internal crash /opt/secret/model.pdparams")
+
+
+def test_health_stays_responsive_during_blocking_recognition():
+    """H-05: recognition must NOT block the event loop.
+
+    A 2 s OCR pass runs in the threadpool; a health request issued 0.4 s into
+    it must answer long before the recognition finishes. With the old
+    `async def` + blocking call, health would serialize behind ~1.6 s.
+    """
+    import time as _time
+    from concurrent.futures import ThreadPoolExecutor
+
+    regions = [TextRegion("AMOXICILLIN", 0.9, [0, 0, 100, 30])]
+    config = Config(log_requests=False)
+    dataset = Dataset(labels=[MedicineLabel("AMOXICILLIN", compact_key("AMOXICILLIN"))])
+    recognizer = MedicineRecognizer(config, extractor=SlowExtractor(regions, 2.0), dataset=dataset)
+    with TestClient(create_app(config, recognizer)) as slow_client:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            recognition = pool.submit(
+                slow_client.post, "/api/recognize",
+                files={"file": ("box.jpg", image_bytes(), "image/jpeg")},
+            )
+            _time.sleep(0.4)  # let recognition enter the blocking OCR stage
+            started = _time.perf_counter()
+            health = slow_client.get("/api/health")
+            health_seconds = _time.perf_counter() - started
+        assert recognition.result(timeout=10).status_code == 200
+    assert health.status_code == 200
+    assert health_seconds < 1.0, f"health took {health_seconds:.2f}s while OCR was blocking"
+
+
+def test_internal_error_returns_generic_message():
+    """L-03: the 500 detail must not contain the exception text."""
+    regions = [TextRegion("AMOXICILLIN", 0.9, [0, 0, 100, 30])]
+    config = Config(log_requests=False)
+    dataset = Dataset(labels=[MedicineLabel("AMOXICILLIN", compact_key("AMOXICILLIN"))])
+    recognizer = MedicineRecognizer(config, extractor=ExplodingExtractor(regions), dataset=dataset)
+    with TestClient(create_app(config, recognizer)) as failing_client:
+        response = failing_client.post(
+            "/api/recognize", files={"file": ("box.jpg", image_bytes(), "image/jpeg")}
+        )
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Recognition failed due to an internal error"
+    assert "secret" not in response.text
+
+
+def test_concurrent_recognition_and_confirmation():
+    """Parallel recognizes + confirms must not interleave state unsafely."""
+    import time as _time
+    from concurrent.futures import ThreadPoolExecutor
+
+    regions = [TextRegion("AMOXICILLIN", 0.9, [0, 0, 100, 30])]
+    with make_client(regions) as concurrent_client:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [
+                pool.submit(
+                    concurrent_client.post,
+                    "/api/recognize",
+                    files={"file": ("box.jpg", image_bytes(), "image/jpeg")},
+                )
+                for _ in range(4)
+            ]
+            bodies = [future.result(timeout=15).json() for future in futures]
+            confirmations = [
+                pool.submit(
+                    concurrent_client.post,
+                    "/api/confirm",
+                    json={"request_id": body["request_id"], "accepted": True},
+                )
+                for body in bodies
+            ]
+            confirm_results = [future.result(timeout=10) for future in confirmations]
+    assert all(body["status"] == "SUGGESTED" for body in bodies)
+    assert all(len(body["request_id"]) for body in bodies)
+    assert all(response.status_code == 200 for response in confirm_results)
+    assert all(response.json()["status"] == "CONFIRMED" for response in confirm_results)

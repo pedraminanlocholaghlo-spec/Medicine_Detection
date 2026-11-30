@@ -83,20 +83,24 @@ class PaddleOCRExtractor:
         for page in result or []:
             data = self._page_dict(page)
             raw_pages.append(_raw_page(data))
-            texts = data.get("rec_texts") or []
-            scores = data.get("rec_scores") or []
+            # L-08: engine fields may arrive as numpy arrays. `array or []`
+            # raises "truth value of an array is ambiguous", so every field
+            # goes through _as_list() first; len()/indexing then behave the
+            # same for lists and arrays.
+            texts = _as_list(data.get("rec_texts"))
+            scores = _as_list(data.get("rec_scores"))
             boxes = data.get("rec_boxes")
-            if boxes is None or len(boxes) == 0:
+            if boxes is None or _len_safe(boxes) == 0:
                 boxes = data.get("rec_polys")
-            if boxes is None or len(boxes) == 0:
-                boxes = data.get("dt_polys") or []
+            if boxes is None or _len_safe(boxes) == 0:
+                boxes = _as_list(data.get("dt_polys"))
             for index, text in enumerate(texts):
                 score = float(scores[index]) if index < len(scores) else 0.0
                 if score < self.min_confidence:
                     # Kept in raw output, excluded from the returned regions.
                     continue
                 box = None
-                if index < len(boxes):
+                if index < _len_safe(boxes):
                     try:
                         box = polygon_to_box(boxes[index])
                     except (TypeError, ValueError, IndexError):
@@ -138,6 +142,30 @@ RAW_PAGE_KEYS = (
     "text_det_params",
     "text_type",
 )
+
+
+def _as_list(value):
+    """L-08: numpy-safe conversion to a python list (never truth-tests an array)."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    if hasattr(value, "tolist"):  # numpy arrays AND scalars
+        converted = value.tolist()
+        return converted if isinstance(converted, list) else [converted]
+    try:
+        return list(value)
+    except TypeError:
+        return []
+
+
+def _len_safe(value) -> int:
+    if value is None:
+        return 0
+    try:
+        return len(value)
+    except TypeError:
+        return 0
 
 
 def _raw_page(data: dict) -> dict:

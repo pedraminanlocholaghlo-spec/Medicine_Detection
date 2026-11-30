@@ -25,6 +25,7 @@ class MedicineRecognizer:
             config=self.config,
         )
         self._dataset = dataset
+        self._aliases = None
         self._matcher: Matcher | None = None
         self.model_load_ms: float | None = None
 
@@ -33,10 +34,15 @@ class MedicineRecognizer:
         started = time.perf_counter()
         if self._dataset is None:
             self._dataset = DatasetLoader.from_config(self.config).load()
+        # M-01: aliases must be taken from the dataset in BOTH paths. When a
+        # Dataset is injected, its verified aliases were previously ignored
+        # (self._aliases stayed None), so Persian alias matching silently
+        # only worked with config-loaded datasets.
+        self._aliases = self._dataset.aliases or ()
         if hasattr(self.extractor, "load"):
             self.extractor.load()
             self.model_load_ms = getattr(self.extractor, "model_load_ms", None)
-        self._matcher = Matcher(self._dataset.labels, self.config)
+        self._matcher = Matcher(self._dataset.labels, self.config, aliases=self._aliases)
         self.dataset_load_ms = (time.perf_counter() - started) * 1000
         return self
 
@@ -82,6 +88,8 @@ class MedicineRecognizer:
         result["processing_time_ms"] = timings["total"]
         result["timings_ms"] = timings
         result["detected_regions"] = [region.to_dict() for region in regions]
+        # Additive, cheap script summary ("latin"/"persian"/"mixed"/"other").
+        result["detected_scripts"] = sorted({region.script for region in regions})
         result["ocr_model_load_ms"] = round(self.model_load_ms, 1) if self.model_load_ms else None
         result["queries_matched"] = outcome.queries
         result["labels_in_dataset"] = len(self.dataset)
@@ -95,10 +103,20 @@ class MedicineRecognizer:
 
     def _read_image(self, image):
         if isinstance(image, (bytes, bytearray)):
-            array = ip.decode_image_bytes(bytes(image))
+            payload = bytes(image)
+            # M-02: reject oversized files from the header, before decoding.
+            width, height = ip.peek_image_dimensions(payload)
+            ip.validate_dimensions(width, height, self.config)
+            array = ip.decode_image_bytes(payload)
         elif isinstance(image, (str, Path)):
             array = ip.load_image(image)
+            ip.validate_dimensions(array.shape[1], array.shape[0], self.config)
         else:
             array = image
-        ip.validate_image(array, self.config.min_image_side)
+        ip.validate_image(
+            array,
+            self.config.min_image_side,
+            self.config.max_image_dimension,
+            self.config.max_image_pixels,
+        )
         return array

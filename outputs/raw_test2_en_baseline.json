@@ -1,0 +1,150 @@
+{
+  "rec_model": "en_PP-OCRv3_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "Metromay250",
+      "ocr_confidence": 0.9295,
+      "bounding_box": [
+        209,
+        252,
+        366,
+        295
+      ]
+    },
+    {
+      "text": "Metron",
+      "ocr_confidence": 0.9954,
+      "bounding_box": [
+        216,
+        298,
+        249,
+        312
+      ]
+    },
+    {
+      "text": "suSLogjio",
+      "ocr_confidence": 0.659,
+      "bounding_box": [
+        181,
+        326,
+        271,
+        360
+      ]
+    },
+    {
+      "text": "250",
+      "ocr_confidence": 0.9985,
+      "bounding_box": [
+        318,
+        388,
+        374,
+        413
+      ]
+    },
+    {
+      "text": "MetromaX",
+      "ocr_confidence": 0.9195,
+      "bounding_box": [
+        225,
+        393,
+        326,
+        425
+      ]
+    },
+    {
+      "text": "50",
+      "ocr_confidence": 0.9953,
+      "bounding_box": [
+        83,
+        417,
+        122,
+        442
+      ]
+    },
+    {
+      "text": "PdoCsiogjio",
+      "ocr_confidence": 0.5565,
+      "bounding_box": [
+        128,
+        457,
+        282,
+        496
+      ]
+    },
+    {
+      "text": "Jailag",
+      "ocr_confidence": 0.6225,
+      "bounding_box": [
+        222,
+        491,
+        276,
+        510
+      ]
+    },
+    {
+      "text": "Metroma",
+      "ocr_confidence": 0.9982,
+      "bounding_box": [
+        237,
+        525,
+        329,
+        554
+      ]
+    },
+    {
+      "text": "250",
+      "ocr_confidence": 0.9955,
+      "bounding_box": [
+        76,
+        545,
+        130,
+        573
+      ]
+    },
+    {
+      "text": "letromax",
+      "ocr_confidence": 0.9159,
+      "bounding_box": [
+        0,
+        551,
+        87,
+        580
+      ]
+    },
+    {
+      "text": "Pdomslog",
+      "ocr_confidence": 0.6469,
+      "bounding_box": [
+        145,
+        584,
+        285,
+        622
+      ]
+    },
+    {
+      "text": "9.910",
+      "ocr_confidence": 0.5415,
+      "bounding_box": [
+        1,
+        615,
+        41,
+        641
+      ]
+    },
+    {
+      "text": "maX250",
+      "ocr_confidence": 0.8463,
+      "bounding_box": [
+        39,
+        669,
+        145,
+        704
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    1871.6,
+    1733.0
+  ]
+}

@@ -1,18 +1,35 @@
-# Verified on Windows, Python 3.13.9 (CPU only)
-opencv-python==5.0.0.93
-numpy==2.3.5
-rapidfuzz==3.14.6
+# Medicine Name Recognition v2.1.0 - direct dependencies.
+#
+# Pins below are the EXACT versions the suite was verified with on the Linux
+# CPU test machine (Python 3.12.16, x86_64). M-09: every direct import is
+# declared; nothing here is inherited implicitly.
+#
+# For the Windows development machine install the matching CPU wheels first
+# (see https://www.paddlepaddle.org.cn/install/quick) and then keep the other
+# pins; only paddlepaddle/paddleocr are platform-sensitive.
 
-# OCR engine. PaddleOCR 3.7.0 works with PaddlePaddle 3.3.1 on Python 3.13.
+# Image I/O and preprocessing (cv2). The server never opens GUI windows,
+# so the headless build is sufficient and lighter.
+opencv-python-headless==4.13.0.90
+numpy==2.1.3
+
+# Matching (RapidFuzz fuzz.ratio) and, since v2.1.0 (M-02), Pillow for
+# reading image headers WITHOUT a full decode (decompression-bomb guard).
+rapidfuzz==3.14.3
+pillow==11.3.0
+
+# OCR engine. PaddleOCR 3.7.0 works with PaddlePaddle 3.3.1 (CPU).
 # On other platforms/versions, install the matching CPU wheels from
 # https://www.paddlepaddle.org.cn/install/quick before paddleocr.
 paddlepaddle==3.3.1
 paddleocr==3.7.0
 
-# API server (mobile app backend)
-fastapi==0.165.0
-uvicorn==0.54.0
-python-multipart==0.0.34
+# API server (mobile app backend). python-multipart is required by
+# fastapi UploadFile; uvicorn runs the ASGI service.
+fastapi==0.128.0
+uvicorn==0.44.0
+python-multipart==0.0.24
 
-# Tests
-pytest==9.2.0
+# Tests: pytest runs the suite; httpx backs starlette TestClient.
+pytest==9.0.2
+httpx==0.28.1

@@ -1,0 +1,19 @@
+{
+  "rec_model": "en_PP-OCRv3_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "Amoxcill 500 JgS cw <",
+      "ocr_confidence": 0.7984,
+      "bounding_box": [
+        12,
+        16,
+        599,
+        71
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    247.8
+  ]
+}

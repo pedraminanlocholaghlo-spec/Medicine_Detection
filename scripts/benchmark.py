@@ -72,6 +72,15 @@ def main() -> int:
     stage_summary = {
         stage: round(statistics.fmean(values), 1) for stage, values in stage_values.items() if values
     }
+    # H-06: peak process memory where the platform reports it (Linux/macOS).
+    peak_rss_mb = None
+    try:
+        import resource
+
+        peak_rss_mb = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+    except (ImportError, OSError):
+        peak_rss_mb = None
+
     report = {
         "startup_ms": round(startup_ms, 1),
         "ocr_model_load_ms": round(recognizer.model_load_ms or 0, 1),
@@ -83,6 +92,7 @@ def main() -> int:
         },
         "summary": summary,
         "average_stage_ms": stage_summary,
+        "peak_rss_mb": peak_rss_mb,
         "per_image": per_image,
     }
 

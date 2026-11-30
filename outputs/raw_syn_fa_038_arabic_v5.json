@@ -1,0 +1,19 @@
+{
+  "rec_model": "arabic_PP-OCRv5_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "منیزیم اكسيد قطره",
+      "ocr_confidence": 0.7942,
+      "bounding_box": [
+        14,
+        14,
+        344,
+        76
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    274.9
+  ]
+}

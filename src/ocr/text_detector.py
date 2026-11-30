@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Optional, Sequence
 
+from src.text_processing.normalizer import contains_rtl, detect_script
+
 Box = list  # [x1, y1, x2, y2]
 
 
@@ -19,12 +21,18 @@ class TextRegion:
     text: str
     ocr_confidence: float
     bounding_box: Optional[Box]
+    script: str = ""  # "latin" / "persian" / "mixed" / "other" ("" = unknown)
+
+    def __post_init__(self):
+        if not self.script:
+            self.script = detect_script(self.text)
 
     def to_dict(self) -> dict:
         return {
             "text": self.text,
             "ocr_confidence": round(float(self.ocr_confidence), 4),
             "bounding_box": self.bounding_box,
+            "script": self.script,
         }
 
 
@@ -91,7 +99,11 @@ def adjacent_pairs(
                     pairs.append((i, j))
                 continue
             if same_row(a.bounding_box, b.bounding_box, max_gap_ratio):
-                left, right = (i, j) if a.bounding_box[0] <= b.bounding_box[0] else (j, i)
+                if contains_rtl(a.text) or contains_rtl(b.text):
+                    # Persian reads right-to-left: the rightmost box comes first.
+                    left, right = (j, i) if a.bounding_box[0] <= b.bounding_box[0] else (i, j)
+                else:
+                    left, right = (i, j) if a.bounding_box[0] <= b.bounding_box[0] else (j, i)
                 pairs.append((left, right))
             elif stacked(a.bounding_box, b.bounding_box, max_gap_ratio):
                 pairs.append((i, j))

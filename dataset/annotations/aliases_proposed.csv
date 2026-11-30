@@ -1,0 +1,323 @@
+alias,medicine_label,verified
+آموکسی سیلین,AMOXICILLIN,yes
+مترونیدازول,METRONIDAZOLE,yes
+متروماکس,METRONIDAZOLE,yes
+اموکسی سیلین,AMOXICILLIN,no
+آموکسی سیلین 500,AMOXICILLIN,no
+استامینوفن,ACETAMINOPHEN,no
+استامینوفن 325,ACETAMINOPHEN,no
+ایبوبروفن,IBUPROFEN,no
+ایبوپروفن,IBUPROFEN,no
+ناپروکسن,NAPROXEN,no
+ناپروکسین,NAPROXEN,no
+دیکلوفناک,DICLOFENAC,no
+دیکلوفناک سدیم,DICLOFENAC,no
+سلکوکسیب,CELECOXIB,no
+سلیکوکسیب,CELECOXIB,no
+اسید مفنامیک,MEFENAMIC ACID,no
+مفنامیک اسید,MEFENAMIC ACID,no
+اسپرین,ASPIRIN,no
+آسیتیل سالیسیلیک اسید,ASPIRIN,no
+کتورولاک,KETOROLAC,no
+کتورولاک ترومتامین,KETOROLAC,no
+ملوکسیکام,MELOXICAM,no
+ملوکساکام,MELOXICAM,no
+پیروکسیکام,PIROXICAM,no
+ترامادول,TRAMADOL,no
+ترامادول هیدروکلراید,TRAMADOL,no
+کدئین,CODEINE,no
+کدئین سولفات,CODEINE,no
+آموکسی سیلین کلاوولانات,AMOXICILLIN CLAVULANATE,no
+آموکسی سیلین کلاوولانیک اسید,AMOXICILLIN CLAVULANATE,no
+آزیترومیسین,AZITHROMYCIN,no
+ازیترومایسین,AZITHROMYCIN,no
+کلاریترومیسین,CLARITHROMYCIN,no
+کلاریترومایسین,CLARITHROMYCIN,no
+اریترومیسین,ERYTHROMYCIN,no
+اریترومایسین,ERYTHROMYCIN,no
+سفالکسین,CEPHALEXIN,no
+سفالکسین مونوهیدرات,CEPHALEXIN,no
+سفیکسیم,CEFIXIME,no
+سفیکسیم تری هیدرات,CEFIXIME,no
+سفتریاکسون,CEFTRIAXONE,no
+سفتیریاکسون,CEFTRIAXONE,no
+سفوروکسیم,CEFUROXIME,no
+سفوروکسیم اکسی تیل,CEFUROXIME,no
+سفپودوکسیم,CEFPODOXIME,no
+سفپودوکسیم پروکسیتیل,CEFPODOXIME,no
+سیپروفلوکساسین,CIPROFLOXACIN,no
+سیپروفلوکساسین هیدروکلراید,CIPROFLOXACIN,no
+لووفلوکساسین,LEVOFLOXACIN,no
+تینیدازول,TINIDAZOLE,no
+دوسی سیکلین,DOXYCYCLINE,no
+کلیندامایسین,CLINDAMYCIN,no
+کلیندامایسین فسفات,CLINDAMYCIN,no
+کو تریموکسازول,CO-TRIMOXAZOLE,no
+سولفامتاکسازول تری متوپریم,CO-TRIMOXAZOLE,no
+نیتروفورانتوئین,NITROFURANTOIN,no
+نیتروفورانتوین,NITROFURANTOIN,no
+فسفومایسین,FOSFOMYCIN,no
+فوسفومایسین,FOSFOMYCIN,no
+جنتامایسین,GENTAMICIN,no
+گنتامیسین,GENTAMICIN,no
+ونکومایسین,VANCOMYCIN,no
+وانکومایسین,VANCOMYCIN,no
+مروپنم,MEROPENEM,no
+پنی سیلین وی,PENICILLIN V,no
+فلوکونازول,FLUCONAZOLE,no
+کلوتریمازول,CLOTRIMAZOLE,no
+تربینافین,TERBINAFINE,no
+اسایکلوویر,ACYCLOVIR,no
+آسیکلوویر,ACYCLOVIR,no
+اسیکلور,ACYCLOVIR,no
+والاسایکلوویر,VALACICLOVIR,no
+والاسیکلوویر,VALACICLOVIR,no
+امپرازول,OMEPRAZOLE,no
+اومپرازول,OMEPRAZOLE,no
+پانتوپرازول,PANTOPRAZOLE,no
+پنتوپرازول,PANTOPRAZOLE,no
+اسومپرازول,ESOMEPRAZOLE,no
+لانسوپرازول,LANSOPRAZOLE,no
+فاموتیدین,FAMOTIDINE,no
+سایمتیدین,CIMETIDINE,no
+سیمتیدین,CIMETIDINE,no
+دومپریدون,DOMPERIDONE,no
+دومپریدون مالیات,DOMPERIDONE,no
+متوکلوپرامید,METOCLOPRAMIDE,no
+متوکلوپراماید,METOCLOPRAMIDE,no
+اوندانسترون,ONDANSETRON,no
+اودانسترون,ONDANSETRON,no
+دیمن هیدرینات,DIMENHYDRINATE,no
+هیوسین بوتیل برومید,HYOSCINE BUTYLBROMIDE,no
+هیوسین N بوتیل برومید,HYOSCINE BUTYLBROMIDE,no
+لوپرامید,LOPERAMIDE,no
+بیزاکودیول,BISACODYL,no
+لاکتولوز,LACTULOSE,no
+پلی اتیلن گلیکول,POLYETHYLENE GLYCOL,no
+ماکروگول,POLYETHYLENE GLYCOL,no
+مسالازین,MESALAZINE,no
+مزالازین,MESALAZINE,no
+لوزارتان,LOSARTAN,no
+لوزارتان پتاسیم,LOSARTAN,no
+والزارتان,VALSARTAN,no
+والسارتان,VALSARTAN,no
+تلمیسارتان,TELMISARTAN,no
+تلمیزارتان,TELMISARTAN,no
+کاندرساتان,CANDESARTAN,no
+کاندسارتان سی اکستیل,CANDESARTAN,no
+انالاپریل,ENALAPRIL,no
+انالاپریل مالیات,ENALAPRIL,no
+لیزینوپریل,LISINOPRIL,no
+کاپتوپریل,CAPTOPRIL,no
+آملاودیپین,AMLODIPINE,no
+املاودیپین,AMLODIPINE,no
+نیفدیپین,NIFEDIPINE,no
+وراپامیل,VERAPAMIL,no
+وراپامیل هیدروکلراید,VERAPAMIL,no
+دیلتیازم,DILTIAZEM,no
+دیلیتیازم,DILTIAZEM,no
+متوپرولول,METOPROLOL,no
+متوپرولول تارترات,METOPROLOL,no
+پروپرانولول,PROPRANOLOL,no
+پروپرانولول هیدروکلراید,PROPRANOLOL,no
+آتنولول,ATENOLOL,no
+اتنولول,ATENOLOL,no
+کارودیلول,CARVEDILOL,no
+کاروودیلیول,CARVEDILOL,no
+هیدروکلروتیازید,HYDROCHLOROTHIAZIDE,no
+فوروزماید,FUROSEMIDE,no
+فوروسماید,FUROSEMIDE,no
+فروزماید,FUROSEMIDE,no
+اسپیرونولاکتون,SPIRONOLACTONE,no
+سپیرونولاکتون,SPIRONOLACTONE,no
+اتورواستاتین,ATORVASTATIN,no
+آتورواستاتین کلسیم,ATORVASTATIN,no
+روزوواستاتین,ROSUVASTATIN,no
+روزوواستاتین کلسیم,ROSUVASTATIN,no
+سیمواستاتین,SIMVASTATIN,no
+ایزتیمیب,EZETIMIBE,no
+اتزتیمیب,EZETIMIBE,no
+کلوپیدوگرل,CLOPIDOGREL,no
+کلوپیدوگرل بی سولفات,CLOPIDOGREL,no
+وارفارین,WARFARIN,no
+وارفارین سدیم,WARFARIN,no
+آپیکسابان,APIXABAN,no
+اپیکسابان,APIXABAN,no
+ریواروکسابان,RIVAROXABAN,no
+دیگوکسین,DIGOXIN,no
+ایزوسوربید مونونیترات,ISOSORBIDE MONONITRATE,no
+نیتروگلیسرین,NITROGLYCERIN,no
+متفورمین,METFORMIN,no
+متفورمین هیدروکلراید,METFORMIN,no
+گلی کلازید,GLICLAZIDE,no
+گلی مپرید,GLIMEPIRIDE,no
+ستاگلیپتین,SITAGLIPTIN,no
+سیتاگلیپتین,SITAGLIPTIN,no
+لیناگلیپتین,LINAGLIPTIN,no
+امپاگلیفلوزین,EMPAGLIFLOZIN,no
+داپاگلیفلوزین,DAPAGLIFLOZIN,no
+انسولین گلارژین,INSULIN GLARGINE,no
+انسولین گلارجین,INSULIN GLARGINE,no
+انسولین آسپارت,INSULIN ASPART,no
+انسولین اسپارت,INSULIN ASPART,no
+لووتیروکسین,LEVOTHYROXINE,no
+لوتیروکسین سدیم,LEVOTHYROXINE,no
+متیمازول,METHIMAZOLE,no
+میثیمازول,METHIMAZOLE,no
+پردنیزولون,PREDNISOLONE,no
+پردنیزولون استات,PREDNISOLONE,no
+پردنیزون,PREDNISONE,no
+دگزامتازون,DEXAMETHASONE,no
+دگزامتازون سدیم فسفات,DEXAMETHASONE,no
+هیدروکورتیزون,HYDROCORTISONE,no
+هیدروکورتیزون استات,HYDROCORTISONE,no
+متیل پردنیزولون,METHYLPREDNISOLONE,no
+ستیریزین,CETIRIZINE,no
+سیتریزین,CETIRIZINE,no
+ستیریزین هیدروکلراید,CETIRIZINE,no
+لوراتادین,LORATADINE,no
+فکسوفنادین,FEXOFENADINE,no
+دزلوراتادین,DESLORATADINE,no
+دس لوراتادین,DESLORATADINE,no
+کلرفنیرامین,CHLORPHENIRAMINE,no
+کلرفنیرامین مالیات,CHLORPHENIRAMINE,no
+مونتلوکاست,MONTELUKAST,no
+مونتلوکاست سدیم,MONTELUKAST,no
+سالبوتامول,SALBUTAMOL,no
+تربوتالین,TERBUTALINE,no
+بودوزوناید,BUDESONIDE,no
+بودسوناید,BUDESONIDE,no
+فلوتیکازون,FLUTICASONE,no
+فلوتیکازون پروپیونات,FLUTICASONE,no
+بکلومتازون,BECLOMETASONE,no
+بکلومتازون دی پروپیونات,BECLOMETASONE,no
+ایپراتروپیوم,IPRATROPIUM,no
+ایپراطروپیوم,IPRATROPIUM,no
+تیوتروپیوم,TIOTROPIUM,no
+تئوفیلین,THEOPHYLLINE,no
+استیل سیستئین,ACETYLCYSTEINE,no
+ان استیل سیستئین,ACETYLCYSTEINE,no
+بروم هگزین,BROMHEXINE,no
+گایافنزین,GUAIFENESIN,no
+گوایافنزین,GUAIFENESIN,no
+سرترالین,SERTRALINE,no
+سرترالین هیدروکلراید,SERTRALINE,no
+فلوکستین,FLUOXETINE,no
+فلوکستین هیدروکلراید,FLUOXETINE,no
+سیتالوپرام,CITALOPRAM,no
+اس سیتالوپرام,ESCITALOPRAM,no
+اسکتالوپرام,ESCITALOPRAM,no
+ونلافاکسین,VENLAFAXINE,no
+ونلافقسین,VENLAFAXINE,no
+دولوکستین,DULOXETINE,no
+دولوکستین هیدروکلراید,DULOXETINE,no
+امی تریپتیلین,AMITRIPTYLINE,no
+آمی تریپتیلین,AMITRIPTYLINE,no
+میرتازاپین,MIRTAZAPINE,no
+بوپروپیون,BUPROPION,no
+بوپروپیون هیدروکلراید,BUPROPION,no
+الپرازولام,ALPRAZOLAM,no
+آلپرازولام,ALPRAZOLAM,no
+دیازپام,DIAZEPAM,no
+کلونازپام,CLONAZEPAM,no
+زولپیدم,ZOLPIDEM,no
+زولپیدم تارترات,ZOLPIDEM,no
+ملاتونین,MELATONIN,no
+سدیم والپروات,SODIUM VALPROATE,no
+والپروات سدیم,SODIUM VALPROATE,no
+کاربامازپین,CARBAMAZEPINE,no
+لوتیراستام,LEVETIRACETAM,no
+لووتیراستام,LEVETIRACETAM,no
+لاموتریژین,LAMOTRIGINE,no
+لاموتریجین,LAMOTRIGINE,no
+فنی توئین,PHENYTOIN,no
+گاباپنتین,GABAPENTIN,no
+پرگابالین,PREGABALIN,no
+توپیرامات,TOPIRAMATE,no
+پاراستامول,PARACETAMOL,no
+ویتامین دی 3,VITAMIN D3,no
+ویتامین D3,VITAMIN D3,no
+کولکاسیفرول,CHOLECALCIFEROL,no
+کول کلسی فرول,CHOLECALCIFEROL,no
+کربنات کلسیم,CALCIUM CARBONATE,no
+کلسیم کربنات,CALCIUM CARBONATE,no
+کلسیم ویتامین دی,CALCIUM + VITAMIN D,no
+کلسیم ویتامین D,CALCIUM + VITAMIN D,no
+سولفات آهن,FERROUS SULFATE,no
+فروس سولفات,FERROUS SULFATE,no
+اسید فولیک,FOLIC ACID,no
+فولیک اسید,FOLIC ACID,no
+سیانوکوبالامین,CYANOCOBALAMIN,no
+ویتامین ب 1,VITAMIN B1,no
+ویتامین ب 6,VITAMIN B6,no
+پیریدوکسین,VITAMIN B6,no
+ویتامین ب 12,VITAMIN B12,no
+سولفات روی,ZINC SULFATE,no
+زینک سولفات,ZINC SULFATE,no
+منیزیم اکسید,MAGNESIUM OXIDE,no
+اکسید منیزیم,MAGNESIUM OXIDE,no
+پتاسیم کلراید,POTASSIUM CHLORIDE,no
+کلرید پتاسیم,POTASSIUM CHLORIDE,no
+او آر اس,ORAL REHYDRATION SALTS,no
+محلول خوراکی ریهیدراسیون,ORAL REHYDRATION SALTS,no
+تیامین,THIAMINE,no
+اسید اسکوربیک,ASCORBIC ACID,no
+ویتامین ث,ASCORBIC ACID,no
+آلوپورینول,ALLOPURINOL,no
+الوپورینول,ALLOPURINOL,no
+کلشیسین,COLCHICINE,no
+کولشیسین,COLCHICINE,no
+فبوکسوستات,FEBUXOSTAT,no
+فبوکسو استات,FEBUXOSTAT,no
+تامسولوسین,TAMSULOSIN,no
+تامسولوسین هیدروکلراید,TAMSULOSIN,no
+فیناستراید,FINASTERIDE,no
+دوتراستراید,DUTASTERIDE,no
+دوتاستراید,DUTASTERIDE,no
+سیلدنافیل,SILDENAFIL,no
+سیلدنافیل سیترات,SILDENAFIL,no
+تادالافیل,TADALAFIL,no
+اتینیل استرادیول لوونورژسترل,ETHINYLESTRADIOL + LEVONORGESTREL,no
+پروژسترون,PROGESTERONE,no
+مدروکسی پروژسترون,MEDROXYPROGESTERONE,no
+مدروکسی پروژسترون استات,MEDROXYPROGESTERONE,no
+اسید ترانکسامیک,TRANEXAMIC ACID,no
+ترانکسامیک اسید,TRANEXAMIC ACID,no
+ساکروز آهن,IRON SUCROSE,no
+اهن ساکروز,IRON SUCROSE,no
+انوکساپارین,ENOXAPARIN,no
+انوکساپارین سدیم,ENOXAPARIN,no
+هپارین,HEPARIN,no
+متوترکسات,METHOTREXATE,no
+متوتروکسات,METHOTREXATE,no
+آزاتیوپرین,AZATHIOPRINE,no
+ازاتیوپرین,AZATHIOPRINE,no
+هیدروکسی کلروکین,HYDROXYCHLOROQUINE,no
+سیکلوسپورین,CYCLOSPORINE,no
+سایکلوسپورین,CYCLOSPORINE,no
+میکوفنولات موفتیل,MYCOPHENOLATE MOFETIL,no
+موفنولات موفتیل,MYCOPHENOLATE MOFETIL,no
+لاتانوپروست,LATANOPROST,no
+تیمولول,TIMOLOL,no
+تیمولول مالیات,TIMOLOL,no
+اشک مصنوعی,ARTIFICIAL TEARS,no
+قطره اشک مصنوعی,ARTIFICIAL TEARS,no
+کلرامفنیکول,CHLORAMPHENICOL,no
+کلورامفنیکول,CHLORAMPHENICOL,no
+توبرامایسین,TOBRAMYCIN,no
+توبرامیسین,TOBRAMYCIN,no
+بتاهیستین,BETAHISTINE,no
+بتاهیستین دی هیدروکلراید,BETAHISTINE,no
+مکلایزین,MECLIZINE,no
+مکلایزین هیدروکلراید,MECLIZINE,no
+سیناریزین,CINNARIZINE,no
+سوماتریپتان,SUMATRIPTAN,no
+ریزاتریپتان,RIZATRIPTAN,no
+ریفامپین,RIFAMPICIN,no
+ریفامپیسین,RIFAMPICIN,no
+ایزونیازید,ISONIAZID,no
+پیرازینامید,PYRAZINAMIDE,no
+اتامبوتول,ETHAMBUTOL,no
+اتامبوتول هیدروکلراید,ETHAMBUTOL,no
+آرتمتر لومفانترین,ARTEMETHER + LUMEFANTRINE,no
+آرتمیتر لومفانترین,ARTEMETHER + LUMEFANTRINE,no

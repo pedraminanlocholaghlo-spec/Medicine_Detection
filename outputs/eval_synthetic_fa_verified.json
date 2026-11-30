@@ -1,0 +1,564 @@
+{
+  "dataset": "synthetic_fa",
+  "label": "SYNTHETIC - never counted as real accuracy",
+  "aliases_file": "dataset/annotations/aliases.csv",
+  "images": 60,
+  "top1_hit_rate": 0.0667,
+  "top3_hit_rate": 0.0667,
+  "suggestion_rate": 0.15,
+  "unknown_rate": 0.85,
+  "average_processing_time_ms": 404.3,
+  "max_processing_time_ms": 743.9,
+  "reading_probes": [
+    {
+      "image_name": "syn_fa_061.png",
+      "persian_text": "قرص ۵۰۰ میلی گرم تاریخ انقضا دور از دسترس کودکان"
+    },
+    {
+      "image_name": "syn_fa_062.png",
+      "persian_text": "Amoxcill 500 آموکسی سیلین کپسول"
+    }
+  ],
+  "results": [
+    {
+      "image_name": "syn_fa_001.png",
+      "truth": "AMOXICILLIN",
+      "persian_text": "آموکسی سیلین",
+      "status": "SUGGESTED",
+      "top1": "AMOXICILLIN",
+      "truth_rank": 1,
+      "matched_alias": "آموکسی سیلین"
+    },
+    {
+      "image_name": "syn_fa_002.png",
+      "truth": "AMOXICILLIN",
+      "persian_text": "آموکسی‌سیلین",
+      "status": "SUGGESTED",
+      "top1": "AMOXICILLIN",
+      "truth_rank": 1,
+      "matched_alias": "آموکسی سیلین"
+    },
+    {
+      "image_name": "syn_fa_003.png",
+      "truth": "METRONIDAZOLE",
+      "persian_text": "مترونیدازول",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": 1,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_004.png",
+      "truth": "METRONIDAZOLE",
+      "persian_text": "مترونيدازول",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": 1,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_005.png",
+      "truth": "ACETAMINOPHEN",
+      "persian_text": "استامینوفن",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_006.png",
+      "truth": "ACETAMINOPHEN",
+      "persian_text": "استامینوفن",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_007.png",
+      "truth": "PARACETAMOL",
+      "persian_text": "پاراستامول",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_008.png",
+      "truth": "PARACETAMOL",
+      "persian_text": "استامینوفن ۵۰۰ میلی گرم",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_009.png",
+      "truth": "IBUPROFEN",
+      "persian_text": "ایبوپروفن",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_010.png",
+      "truth": "IBUPROFEN",
+      "persian_text": "إیبوبروفن",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_011.png",
+      "truth": "NAPROXEN",
+      "persian_text": "ناپروکسن دور از دسترس کودکان نگهداری شود",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_012.png",
+      "truth": "NAPROXEN",
+      "persian_text": "ناپروکسن ۵۰۰ میلی گرم",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_013.png",
+      "truth": "DICLOFENAC",
+      "persian_text": "دیکلوفناک ساخت ایران",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_014.png",
+      "truth": "DICLOFENAC",
+      "persian_text": "دیکلوفناک فقط با نسخه پزشک",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_015.png",
+      "truth": "ASPIRIN",
+      "persian_text": "آسپرین شربت",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_016.png",
+      "truth": "ASPIRIN",
+      "persian_text": "اسپرین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_017.png",
+      "truth": "AZITHROMYCIN",
+      "persian_text": "آزیترومایسین کرم",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_018.png",
+      "truth": "AZITHROMYCIN",
+      "persian_text": "ازیترومیسین کپسول",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_019.png",
+      "truth": "CIPROFLOXACIN",
+      "persian_text": "سیپروفلوکساسین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_020.png",
+      "truth": "CIPROFLOXACIN",
+      "persian_text": "سیپروفلوکساسين",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_021.png",
+      "truth": "METFORMIN",
+      "persian_text": "متفورمین",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_022.png",
+      "truth": "METFORMIN",
+      "persian_text": "متفورمین شماره ساخت",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_023.png",
+      "truth": "ATORVASTATIN",
+      "persian_text": "آتورواستاتین",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_024.png",
+      "truth": "ATORVASTATIN",
+      "persian_text": "اتورواستاتین",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_025.png",
+      "truth": "LOSARTAN",
+      "persian_text": "لوزارتان قرص",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_026.png",
+      "truth": "LOSARTAN",
+      "persian_text": "لوزارتان شرکت داروسازی",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_027.png",
+      "truth": "AMLODIPINE",
+      "persian_text": "املاودیپین پماد",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_028.png",
+      "truth": "AMLODIPINE",
+      "persian_text": "آملاودیپین ساخت ایران",
+      "status": "UNKNOWN",
+      "top1": "AMOXICILLIN",
+      "truth_rank": null,
+      "matched_alias": "آموکسی سیلین"
+    },
+    {
+      "image_name": "syn_fa_029.png",
+      "truth": "OMEPRAZOLE",
+      "persian_text": "اومپرازول",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_030.png",
+      "truth": "OMEPRAZOLE",
+      "persian_text": "امپرازول",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_031.png",
+      "truth": "PANTOPRAZOLE",
+      "persian_text": "پانتوپرازول",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_032.png",
+      "truth": "PANTOPRAZOLE",
+      "persian_text": "پانتوپرازول",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_033.png",
+      "truth": "PROPRANOLOL",
+      "persian_text": "پروپرانولول ساخت ایران",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_034.png",
+      "truth": "PROPRANOLOL",
+      "persian_text": "پروپرانولول",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_035.png",
+      "truth": "CHLORAMPHENICOL",
+      "persian_text": "کلرامفنیکول کپسول",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_036.png",
+      "truth": "CHLORAMPHENICOL",
+      "persian_text": "کلرامفنیکول",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_037.png",
+      "truth": "MAGNESIUM OXIDE",
+      "persian_text": "منیزیم اکسید دور از دسترس کودکان نگهداری شود",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_038.png",
+      "truth": "MAGNESIUM OXIDE",
+      "persian_text": "منیزیم اکسید شربت",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_039.png",
+      "truth": "GENTAMICIN",
+      "persian_text": "گنتامایسین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_040.png",
+      "truth": "GENTAMICIN",
+      "persian_text": "گنتامایسین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_041.png",
+      "truth": "CEFIXIME",
+      "persian_text": "سفیکسیم",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_042.png",
+      "truth": "CEFIXIME",
+      "persian_text": "سفیکسیم",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_043.png",
+      "truth": "CLINDAMYCIN",
+      "persian_text": "کلیندامایسین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_044.png",
+      "truth": "CLINDAMYCIN",
+      "persian_text": "کلیندامایسین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_045.png",
+      "truth": "TRAMADOL",
+      "persian_text": "ترامادول",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_046.png",
+      "truth": "TRAMADOL",
+      "persian_text": "ترامادول",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "مترونیدازول"
+    },
+    {
+      "image_name": "syn_fa_047.png",
+      "truth": "FUROSEMIDE",
+      "persian_text": "فوروزماید",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_048.png",
+      "truth": "FUROSEMIDE",
+      "persian_text": "فوروسماید",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_049.png",
+      "truth": "LEVOTHYROXINE",
+      "persian_text": "لووتیروکسین",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_050.png",
+      "truth": "LEVOTHYROXINE",
+      "persian_text": "لوتروکس",
+      "status": "SUGGESTED",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_051.png",
+      "truth": "SILDENAFIL",
+      "persian_text": "سیلدنافیل قرص",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_052.png",
+      "truth": "SILDENAFIL",
+      "persian_text": "سیلدنافیل ۲۵۰ میلی گرم",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_053.png",
+      "truth": "ALPRAZOLAM",
+      "persian_text": "آلپرازولام شربت",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_054.png",
+      "truth": "ALPRAZOLAM",
+      "persian_text": "الپرازولام",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_055.png",
+      "truth": "SERTRALINE",
+      "persian_text": "سرترالین",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_056.png",
+      "truth": "SERTRALINE",
+      "persian_text": "سرترالین ساخت ایران",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_057.png",
+      "truth": "MONTELUKAST",
+      "persian_text": "مونتلوکاست",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_058.png",
+      "truth": "MONTELUKAST",
+      "persian_text": "مونتلوکاست کرم",
+      "status": "UNKNOWN",
+      "top1": "METRONIDAZOLE",
+      "truth_rank": null,
+      "matched_alias": "متروماکس"
+    },
+    {
+      "image_name": "syn_fa_059.png",
+      "truth": "LACTULOSE",
+      "persian_text": "لاکتولوز",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    },
+    {
+      "image_name": "syn_fa_060.png",
+      "truth": "LACTULOSE",
+      "persian_text": "لاکتولوز",
+      "status": "UNKNOWN",
+      "top1": null,
+      "truth_rank": null,
+      "matched_alias": null
+    }
+  ]
+}

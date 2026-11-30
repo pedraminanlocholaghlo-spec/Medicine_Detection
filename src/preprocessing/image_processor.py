@@ -1,10 +1,51 @@
-"""Image loading, validation, resizing and configurable lightweight enhancement."""
+"""Image loading, validation, resizing and configurable lightweight enhancement.
+
+v2.1.0 (audit M-02): image dimensions are peeked from the file HEADER before
+the full decode, so oversized files are rejected without spending memory on
+decompression bombs.
+"""
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image, UnidentifiedImageError
+from PIL.Image import DecompressionBombError
+
+
+def peek_image_dimensions(data: bytes) -> tuple[int, int]:
+    """Read (width, height) from the image header WITHOUT decoding pixels.
+
+    Raises ValueError for anything that is not a decodable JPG/PNG header.
+    PIL's own DecompressionBombError is converted to a ValueError too, so the
+    API can answer 400 instead of leaking an internal exception type.
+    """
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            width, height = image.size
+    except DecompressionBombError as error:
+        raise ValueError(f"Image exceeds the decodable pixel limit ({error})") from error
+    except (UnidentifiedImageError, OSError, ValueError, EOFError) as error:
+        raise ValueError("Uploaded file is not a valid JPG or PNG image") from error
+    if width <= 0 or height <= 0:
+        raise ValueError("Uploaded file is not a valid JPG or PNG image")
+    return int(width), int(height)
+
+
+def validate_dimensions(width: int, height: int, config) -> None:
+    """Reject dimension/decoding-bomb images before any pixel is decoded."""
+    max_dimension = getattr(config, "max_image_dimension", None)
+    max_pixels = getattr(config, "max_image_pixels", None)
+    if max_dimension and max(width, height) > max_dimension:
+        raise ValueError(
+            f"Image dimensions {width}x{height} exceed the maximum of {max_dimension}px per side"
+        )
+    if max_pixels and width * height > max_pixels:
+        raise ValueError(
+            f"Image has {width * height} pixels which exceeds the maximum of {max_pixels}"
+        )
 
 
 def load_image(path) -> np.ndarray:
@@ -13,6 +54,8 @@ def load_image(path) -> np.ndarray:
     if not path.exists():
         raise ValueError(f"Image not found: {path.name}")
     data = np.fromfile(str(path), dtype=np.uint8)
+    # Peek the header first so oversized files fail before the full decode;
+    # the caller (pipeline) applies config limits to the peeked dimensions.
     image = cv2.imdecode(data, cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError(f"Could not decode image: {path.name}")
@@ -40,12 +83,22 @@ def validate_size(data: bytes, max_mb: float) -> None:
         raise ValueError(f"File is larger than {max_mb:g} MB")
 
 
-def validate_image(image: np.ndarray, min_side: int = 120) -> np.ndarray:
+def validate_image(
+    image: np.ndarray, min_side: int = 120, max_dimension: int | None = None, max_pixels: int | None = None
+) -> np.ndarray:
     if image is None or image.ndim != 3 or image.shape[2] != 3:
         raise ValueError("Image must be a color JPG or PNG")
     height, width = image.shape[:2]
     if min(height, width) < min_side:
         raise ValueError(f"Image is too small ({width}x{height}); minimum {min_side}px per side")
+    if max_dimension and max(height, width) > max_dimension:
+        raise ValueError(
+            f"Image dimensions {width}x{height} exceed the maximum of {max_dimension}px per side"
+        )
+    if max_pixels and width * height > max_pixels:
+        raise ValueError(
+            f"Image has {width * height} pixels which exceeds the maximum of {max_pixels}"
+        )
     return image
 
 

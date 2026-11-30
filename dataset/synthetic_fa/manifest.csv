@@ -1,0 +1,63 @@
+image_name,medicine_label,persian_text,font,size,rotation
+syn_fa_001.png,AMOXICILLIN,آموکسی سیلین,DejaVuSans.ttf,37,0.0
+syn_fa_002.png,AMOXICILLIN,آموکسی‌سیلین,DejaVuSans.ttf,45,3.0
+syn_fa_003.png,METRONIDAZOLE,مترونیدازول,FreeSerifBold.ttf,41,2.0
+syn_fa_004.png,METRONIDAZOLE,مترونيدازول,FreeSerifBold.ttf,36,3.0
+syn_fa_005.png,ACETAMINOPHEN,استامینوفن,FreeSerifBold.ttf,39,0.0
+syn_fa_006.png,ACETAMINOPHEN,استامینوفن,DejaVuSans-Bold.ttf,45,0.0
+syn_fa_007.png,PARACETAMOL,پاراستامول,FreeSerif.ttf,56,2.0
+syn_fa_008.png,PARACETAMOL,استامینوفن ۵۰۰ میلی گرم,FreeSerifBold.ttf,33,2.0
+syn_fa_009.png,IBUPROFEN,ایبوپروفن,FreeSerif.ttf,46,0.0
+syn_fa_010.png,IBUPROFEN,إیبوبروفن,FreeSerifBold.ttf,34,2.0
+syn_fa_011.png,NAPROXEN,ناپروکسن دور از دسترس کودکان نگهداری شود,DejaVuSans.ttf,59,0.0
+syn_fa_012.png,NAPROXEN,ناپروکسن ۵۰۰ میلی گرم,FreeSerif.ttf,41,0.0
+syn_fa_013.png,DICLOFENAC,دیکلوفناک ساخت ایران,DejaVuSans-Bold.ttf,51,0.0
+syn_fa_014.png,DICLOFENAC,دیکلوفناک فقط با نسخه پزشک,FreeSerifBold.ttf,40,2.0
+syn_fa_015.png,ASPIRIN,آسپرین شربت,DejaVuSans-Bold.ttf,31,2.0
+syn_fa_016.png,ASPIRIN,اسپرین,FreeSerifBold.ttf,30,-2.0
+syn_fa_017.png,AZITHROMYCIN,آزیترومایسین کرم,DejaVuSans.ttf,39,3.0
+syn_fa_018.png,AZITHROMYCIN,ازیترومیسین کپسول,FreeSerif.ttf,58,0.0
+syn_fa_019.png,CIPROFLOXACIN,سیپروفلوکساسین,DejaVuSans.ttf,49,3.0
+syn_fa_020.png,CIPROFLOXACIN,سیپروفلوکساسين,DejaVuSans-Bold.ttf,55,0.0
+syn_fa_021.png,METFORMIN,متفورمین,DejaVuSans-Bold.ttf,31,3.0
+syn_fa_022.png,METFORMIN,متفورمین شماره ساخت,DejaVuSans.ttf,37,2.0
+syn_fa_023.png,ATORVASTATIN,آتورواستاتین,FreeSerif.ttf,42,0.0
+syn_fa_024.png,ATORVASTATIN,اتورواستاتین,FreeSerifBold.ttf,51,3.0
+syn_fa_025.png,LOSARTAN,لوزارتان قرص,FreeSerif.ttf,44,0.0
+syn_fa_026.png,LOSARTAN,لوزارتان شرکت داروسازی,DejaVuSans.ttf,40,-2.0
+syn_fa_027.png,AMLODIPINE,املاودیپین پماد,FreeSerifBold.ttf,30,-2.0
+syn_fa_028.png,AMLODIPINE,آملاودیپین ساخت ایران,FreeSerifBold.ttf,53,0.0
+syn_fa_029.png,OMEPRAZOLE,اومپرازول,FreeSerifBold.ttf,33,3.0
+syn_fa_030.png,OMEPRAZOLE,امپرازول,DejaVuSans-Bold.ttf,44,-2.0
+syn_fa_031.png,PANTOPRAZOLE,پانتوپرازول,FreeSerif.ttf,46,3.0
+syn_fa_032.png,PANTOPRAZOLE,پانتوپرازول,DejaVuSans-Bold.ttf,59,-2.0
+syn_fa_033.png,PROPRANOLOL,پروپرانولول ساخت ایران,DejaVuSans.ttf,39,0.0
+syn_fa_034.png,PROPRANOLOL,پروپرانولول,FreeSerifBold.ttf,57,0.0
+syn_fa_035.png,CHLORAMPHENICOL,کلرامفنیکول کپسول,DejaVuSans.ttf,60,-2.0
+syn_fa_036.png,CHLORAMPHENICOL,کلرامفنیکول,FreeSerifBold.ttf,55,0.0
+syn_fa_037.png,MAGNESIUM OXIDE,منیزیم اکسید دور از دسترس کودکان نگهداری شود,FreeSerif.ttf,59,0.0
+syn_fa_038.png,MAGNESIUM OXIDE,منیزیم اکسید شربت,DejaVuSans-Bold.ttf,51,-2.0
+syn_fa_039.png,GENTAMICIN,گنتامایسین,DejaVuSans-Bold.ttf,46,2.0
+syn_fa_040.png,GENTAMICIN,گنتامایسین,FreeSerifBold.ttf,45,-2.0
+syn_fa_041.png,CEFIXIME,سفیکسیم,DejaVuSans.ttf,42,0.0
+syn_fa_042.png,CEFIXIME,سفیکسیم,DejaVuSans.ttf,51,0.0
+syn_fa_043.png,CLINDAMYCIN,کلیندامایسین,FreeSerifBold.ttf,31,3.0
+syn_fa_044.png,CLINDAMYCIN,کلیندامایسین,DejaVuSans.ttf,34,3.0
+syn_fa_045.png,TRAMADOL,ترامادول,FreeSerif.ttf,43,0.0
+syn_fa_046.png,TRAMADOL,ترامادول,FreeSerif.ttf,32,0.0
+syn_fa_047.png,FUROSEMIDE,فوروزماید,FreeSerif.ttf,36,2.0
+syn_fa_048.png,FUROSEMIDE,فوروسماید,FreeSerif.ttf,47,0.0
+syn_fa_049.png,LEVOTHYROXINE,لووتیروکسین,FreeSerif.ttf,55,3.0
+syn_fa_050.png,LEVOTHYROXINE,لوتروکس,FreeSerif.ttf,55,0.0
+syn_fa_051.png,SILDENAFIL,سیلدنافیل قرص,FreeSerif.ttf,57,3.0
+syn_fa_052.png,SILDENAFIL,سیلدنافیل ۲۵۰ میلی گرم,FreeSerif.ttf,30,2.0
+syn_fa_053.png,ALPRAZOLAM,آلپرازولام شربت,DejaVuSans-Bold.ttf,45,0.0
+syn_fa_054.png,ALPRAZOLAM,الپرازولام,DejaVuSans.ttf,56,0.0
+syn_fa_055.png,SERTRALINE,سرترالین,FreeSerif.ttf,31,-2.0
+syn_fa_056.png,SERTRALINE,سرترالین ساخت ایران,DejaVuSans-Bold.ttf,54,0.0
+syn_fa_057.png,MONTELUKAST,مونتلوکاست,DejaVuSans-Bold.ttf,48,-2.0
+syn_fa_058.png,MONTELUKAST,مونتلوکاست کرم,FreeSerifBold.ttf,35,3.0
+syn_fa_059.png,LACTULOSE,لاکتولوز,DejaVuSans-Bold.ttf,41,-2.0
+syn_fa_060.png,LACTULOSE,لاکتولوز,DejaVuSans-Bold.ttf,58,-2.0
+syn_fa_061.png,__NOISE__,قرص ۵۰۰ میلی گرم تاریخ انقضا دور از دسترس کودکان,FreeSerif.ttf,44,0.0
+syn_fa_062.png,__MIXED__,Amoxcill 500 آموکسی سیلین کپسول,FreeSerif.ttf,44,0.0

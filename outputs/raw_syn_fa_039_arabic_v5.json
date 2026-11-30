@@ -1,0 +1,19 @@
+{
+  "rec_model": "arabic_PP-OCRv5_mobile_rec",
+  "det_model": "PP-OCRv5_mobile_det",
+  "regions": [
+    {
+      "text": "گنتامایسین",
+      "ocr_confidence": 0.9967,
+      "bounding_box": [
+        12,
+        14,
+        198,
+        72
+      ]
+    }
+  ],
+  "inference_ms_all": [
+    257.2
+  ]
+}

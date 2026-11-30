@@ -15,12 +15,22 @@ _recognizer = None
 
 
 def get_recognizer(config: Config | None = None):
-    """Load the OCR model and dataset once, then reuse them."""
+    """Load the OCR model and dataset once, then reuse them.
+
+    L-10: a second call with a DIFFERENT config raises instead of being
+    silently ignored (the expensive model was already loaded for the first
+    config; rebuilding it invisibly would hide the misconfiguration).
+    """
     global _recognizer
     if _recognizer is None:
         from src.pipeline import MedicineRecognizer
 
         _recognizer = MedicineRecognizer(config or Config()).load()
+    elif config is not None and config is not _recognizer.config:
+        raise ValueError(
+            "Recognizer is already initialized with a different configuration; "
+            "pass the same Config object or create a new process"
+        )
     return _recognizer
 
 

@@ -5,10 +5,19 @@ the user, and posts the confirmation or a manual name back.
 
 Run:
     uvicorn src.api:app --host 127.0.0.1 --port 8000
+
+Reliability notes (v2.1.0):
+  * PaddleOCR inference blocks; /api/recognize runs it in the FastAPI
+    threadpool (run_in_threadpool) while an inference lock serializes the
+    OCR engine itself. Health endpoints stay responsive during recognition.
+  * 500 responses never contain internal exception text; details go to the
+    server log only.
+  * The request log is size-rotated and written under a lock.
 """
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 import uuid
@@ -16,6 +25,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from config import Config
 from src.decision.confirmation import ConfirmationService, UnknownRequestError
@@ -23,6 +33,7 @@ from src.pipeline import MedicineRecognizer
 from src.preprocessing import image_processor as ip
 
 MAX_RAW_UPLOAD_BYTES = 25 * 1024 * 1024
+logger = logging.getLogger("src.api")
 
 
 class ConfirmRequest(BaseModel):
@@ -50,18 +61,35 @@ def create_app(config: Config | None = None, recognizer: MedicineRecognizer | No
 
     app = FastAPI(
         title=cfg.service_title,
-        version="1.0.0",
+        version=cfg.service_version,
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
     )
 
+    _log_lock = threading.Lock()
+
     def _log(entry: dict) -> None:
+        """Append one JSON line, size-rotated and serialized by a lock (L-09).
+
+        The entry never contains raw OCR output or internal exception text.
+        """
         if not cfg.log_requests:
             return
-        cfg.outputs_dir.mkdir(parents=True, exist_ok=True)
-        with open(cfg.outputs_dir / "requests.jsonl", "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        path = cfg.outputs_dir / "requests.jsonl"
+        try:
+            with _log_lock:
+                cfg.outputs_dir.mkdir(parents=True, exist_ok=True)
+                if (
+                    cfg.log_max_mb > 0
+                    and path.exists()
+                    and path.stat().st_size > cfg.log_max_mb * 1024 * 1024
+                ):
+                    path.replace(path.with_suffix(".jsonl.1"))
+                with open(path, "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError:  # logging must never break recognition
+            logger.warning("Could not write request log", exc_info=True)
 
     @app.get("/api/health")
     def health():
@@ -89,15 +117,26 @@ def create_app(config: Config | None = None, recognizer: MedicineRecognizer | No
             raise HTTPException(status_code=413, detail=str(error))
 
         rec = app.state.recognizer
+
+        def _recognize_locked(image_bytes: bytes) -> dict:
+            # H-05: PaddleOCR inference is blocking and NOT re-entrant. The
+            # call runs in the FastAPI worker threadpool (via
+            # run_in_threadpool below) so the event loop stays free, and the
+            # lock serializes the OCR engine itself. Shared state is only
+            # touched inside this lock.
+            with inference_lock:
+                return rec.recognize(image_bytes)
+
         try:
-            with inference_lock:  # Paddle inference is not re-entrant
-                # The pipeline decodes and validates the image so that image
-                # loading is measured as its own stage.
-                result = rec.recognize(payload)
+            result = await run_in_threadpool(_recognize_locked, payload)
+        except HTTPException:
+            raise
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error))
-        except Exception as error:  # OCR failure is a server-side problem
-            raise HTTPException(status_code=500, detail=f"Recognition failed: {error}") from error
+        except Exception:  # OCR failure is a server-side problem
+            # L-03: internal details (paths, model errors) go to the log only.
+            logger.exception("Recognition failed (internal error)")
+            raise HTTPException(status_code=500, detail="Recognition failed due to an internal error")
 
         request_id = uuid.uuid4().hex[:12]
         result["request_id"] = request_id

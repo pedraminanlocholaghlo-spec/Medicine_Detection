@@ -1,751 +1,620 @@
-# Medicine Name Recognition (تشخیص نام دارو از روی عکس)
+# Medicine Name Recognition v2.1.0
 
-سیستم **پیشنهاد نام دارو** از روی عکس جعبه یا برچسب دارو، بر پایه‌ی OCR و تطبیق متنی.
+OCR-based **medicine name suggestion** for a mobile app backend. The system
+reads a photograph of a medicine box or blister pack, extracts text, matches
+it against a locally registered label list (English canonical names + Persian
+aliases) and returns a **suggestion the user must confirm** — or UNKNOWN.
 
-کاربر عکس می‌دهد، سیستم همه‌ی متن انگلیسی روی عکس را می‌خواند، آن را با لیست نام داروهای ثبت‌شده در `labels.csv` مقایسه می‌کند و بهترین نام را **فقط پیشنهاد می‌دهد**. تأیید نهایی همیشه با کاربر است.
+> **This is not a medical device.** The output is a spelling-level suggestion
+> to help a human pick the right entry in a form. It never recommends a
+> medicine, never infers dosage or treatment, and never accepts a medicine
+> without explicit user confirmation. Match scores are text-similarity
+> numbers, not probabilities of correctness.
 
-> **این سیستم چه چیزی نیست:** تشخیص‌دهنده‌ی تصویری (رنگ یا شکل قرص)، مدل آموزش‌دیده یا fine-tune‌شده، منبع توصیه‌ی پزشکی، یا سیستمی که پیشنهاد را خودکار بپذیرد. امتیاز خروجی «شباهت متنی» است، نه احتمال درست‌بودن تشخیص دارو.
+- Version: **2.1.0** (`config.service_version`)
+- Historical documentation: [docs/README_v1.md](docs/README_v1.md) (v1),
+  [docs/README_v2.0.0.fa.md](docs/README_v2.0.0.fa.md) (v2.0.0, Persian)
+- Change history: [CHANGELOG.md](CHANGELOG.md)
 
----
+## 1. Project introduction
 
-## فهرست
+The application sits between a phone camera and a data-entry form. A photo of
+packaging is uploaded to a FastAPI endpoint; the server runs PaddleOCR
+detection + recognition, normalizes the text (English and Persian rules),
+builds candidate queries from tokens and adjacent text regions, matches them
+against a locally owned dataset (`dataset/annotations/labels.csv`, 192
+canonical labels, plus optional verified Persian aliases), ranks candidates
+by evidence and returns a threshold decision: SUGGESTED or UNKNOWN. The user
+confirms the suggestion, rejects it, or types the name manually. Manually
+entered names are acknowledged for the current request only and are **never**
+written to the dataset.
 
-1. [خلاصه‌ی قابلیت‌ها](#1-خلاصه‌ی-قابلیت‌ها)
-2. [مدل‌ها و کتابخانه‌ها](#2-مدل‌ها-و-کتابخانه‌ها)
-3. [نصب](#3-نصب)
-4. [راه‌های اجرا](#4-راه‌های-اجرا)
-5. [ساختار پروژه](#5-ساختار-پروژه)
-6. [دیتاست](#6-دیتاست)
-7. [پایپ‌لاین مرحله به مرحله](#7-پایپ‌لاین-مرحله-به-مرحله)
-8. [همه‌ی پارامترهای config.py](#8-همه‌ی-پارامترهای-configpy)
-9. [ثابت‌ها و قوانین داخلی کد](#9-ثابت‌ها-و-قوانین-داخلی-کد)
-10. [خروجی recognize (همه‌ی فیلدها)](#10-خروجی-recognize-همه‌ی-فیلدها)
-11. [API برای اپ موبایل](#11-api-برای-اپ-موبایل)
-12. [ارزیابی](#12-ارزیابی)
-13. [عملکرد و سرعت](#13-عملکرد-و-سرعت)
-14. [تست‌ها](#14-تست‌ها)
-15. [راهنمای اپ‌سازها و Deploy](#15-راهنمای-اپ‌سازها-و-deploy)
-16. [عیب‌یابی](#16-عیب‌یابی)
-17. [محدودیت‌ها و نکات مسئولیتی](#17-محدودیت‌ها-و-نکات-مسئولیتی)
-18. [مسیر بهبود](#18-مسیر-بهبود)
+The project is intentionally local: no external medicine database is queried,
+no network call leaves the process, and no uploaded photograph is stored.
 
----
+## 2. Project objectives
 
-## 1. خلاصه‌ی قابلیت‌ها
+1. Reduce typing effort when registering a medicine from its packaging.
+2. Stay safe under OCR uncertainty: a correct UNKNOWN is preferable to an
+   unsupported suggestion.
+3. Keep the medicine vocabulary local, reviewable and human-controlled
+   (verified aliases are curated; proposed aliases are never auto-promoted).
+4. Behave identically for English and Persian packaging text, with explicit
+   documented limits for Persian (see §12 and §35).
+5. Preserve a small, testable, dependency-light codebase (143 tests, CPU-only
+   OCR, no GPU required).
 
-| قابلیت | توضیح |
-|---|---|
-| اعتبارسنجی عکس | فرمت (JPG/JPEG/PNG)، حجم، قابل‌خواندن‌بودن، حداقل ابعاد |
-| پیش‌پردازش سبک | تغییر اندازه (همیشه)، بهبود کنتراست و شارپ (اختیاری، پیش‌فرض خاموش) |
-| OCR با PaddleOCR | تشخیص و خواندن متن انگلیسی، نگه‌داشتن همه‌ی نواحی با `{text, ocr_confidence, bounding_box}` |
-| خروجی خام OCR | قابل‌مشاهده با `--debug` |
-| نرمال‌سازی | حروف بزرگ، حذف علائم، حذف کلمات نویز (MG، TABLET، EXP، …) |
-| اصلاح کنترل‌شده‌ی خطای OCR | مثلاً `AM0XICILLIN` ← `AMOXICILLIN` (بدون جایگزینی متن اصلی) |
-| ساخت Query هوشمند | توکن تکی، جفت مجاور، دنباله‌ی کوتاه، ترکیب نواحی همسایه با مختصات کادر |
-| تطبیق دقیق | امتیاز ۱۰۰ |
-| تطبیق تقریبی | RapidFuzz (`fuzz.ratio`)، امتیاز ۰ تا ۱۰۰ |
-| رتبه‌بندی | یک کاندیدا برای هر دارو، حداکثر ۵ کاندیدا |
-| تشخیص ابهام | اگر دو کاندیدای برتر نزدیک هم باشند، `ambiguous=true` با لیست جایگزین‌ها |
-| آستانه‌ی قابل‌تنظیم | امتیاز ≥ ۶۰ ← `SUGGESTED`، وگرنه `UNKNOWN` |
-| تأیید و ورود دستی | `CONFIRMED` / `REJECTED` / `MANUAL_ACCEPTED`، بدون تغییر دیتاست |
-| بک‌اند FastAPI | برای اپ موبایل، بدون رابط وب |
-| ابزار دمو | `scripts/demo.py`: انتخاب عکس و دیدن خروجی خوانا |
-| ارزیابی | داخل/خارج دیتاست (Negative)، Top-1/3/5، تقسیم tuning/test قفل‌شده |
-| بنچمارک | اندازه‌گیری زمان هر مرحله |
-| تست خودکار | ۴۴ تست pytest |
+## 3. System capabilities
 
----
+- Photo → text: PaddleOCR mobile detector + Arabic-script-capable recognizer,
+  CPU-only, one process-lifetime model instance.
+- Text → normalized queries: shared normalization authority, noise-token
+  filtering with a protected-token mechanism for name fragments (B12, D3, V,
+  CO, ب, 12 …).
+- Queries → candidates: exact match on labels and verified aliases, then
+  RapidFuzz fuzzy match with prefix/high-evidence safeguards.
+- Candidates → decision: evidence-aware ranking, ambiguity detection, fixed
+  threshold (60) — never auto-tuned on the locked test set.
+- Confirmation workflow: confirm / reject / manual input, idempotent retries,
+  contradictory transitions rejected.
+- JSON API for the mobile app (`/api/health`, `/api/recognize`,
+  `/api/confirm`, `/api/manual-input`) plus a CLI and an interactive demo.
 
-## 2. مدل‌ها و کتابخانه‌ها
+## 4. System limitations
 
-> هیچ مدل یادگیری ماشینی در این پروژه **آموزش داده نشده است**. فقط مدل‌های آماده‌ی OCR استفاده می‌شوند و بقیه‌ی منطق (نرمال‌سازی، تطبیق، تصمیم) الگوریتمی و قابل‌توضیح است.
+- **No validated real-world accuracy.** Independent evaluation is
+  BLOCKED BY MISSING DATA: the repository contains only two real photos, the
+  negative set is empty and the locked tuning/test split has no images. All
+  numbers below are either smoke results on the two repo photos or SYNTHETIC
+  mechanism checks (§30).
+- Persian recognition is NOT solved by using an Arabic-script recognizer:
+  small/curved/foil printing (e.g. the Persian name on `test1.jpg`) is still
+  unreadable for OCR, initial letters are frequently corrupted (پ↔ب dots,
+  آ↔ا, dropped alef), and Persian digits ۰-۹ are sometimes dropped.
+- Synonym labels (e.g. ACETAMINOPHEN vs PARACETAMOL) are distinct canonical
+  labels by design; packaging that prints the synonym spelling may produce a
+  suggestion pointing at the other label of the same molecule (§23, M-08
+  report).
+- The matcher only knows the 192 registered labels; anything else is UNKNOWN
+  by construction.
 
-### مدل‌های OCR (PaddleOCR / PaddleX)
-
-| نقش | مدل | توضیح |
-|---|---|---|
-| تشخیص محل متن (Detection) | `PP-OCRv5_mobile_det` | مدل سبک CPU. پیدا می‌کند متن کجای عکس است |
-| خواندن متن (Recognition) | `en_PP-OCRv3_mobile_rec` | مدل سبک CPU، انگلیسی. کادرهای پیداشده را به متن تبدیل می‌کند |
-
-مدل‌ها بار اول دانلود می‌شوند و در `%USERPROFILE%\.paddlex\official_models` کش می‌شوند.
-
-**جایگزین‌های بررسی‌شده:**
-
-| مدل | نتیجه |
-|---|---|
-| `PP-OCRv5_mobile_rec` / `PP-OCRv6_medium_rec` | دقیق‌تر، ولی حدود ۱.۵ تا ۲ برابر کندتر. فعلاً لازم نیست |
-| `PP-OCRv4_mobile_det` | سریع‌تر، ولی در `test1.jpg` دیگر قطعه‌ی نام دارو با امتیاز بالای آستانه تولید نکرد. رد شد |
-
-برای تعویض مدل فقط `ocr_det_model` یا `ocr_rec_model` را در `config.py` عوض کن.
-
-### الگوریتم تطبیق
-
-| ابزار | کاربرد |
-|---|---|
-| **RapidFuzz** `fuzz.ratio` | امتیاز شباهت دو رشته (۰ تا ۱۰۰). پیش‌فرض |
-| `fuzz.WRatio` | گزینه‌ی جایگزین از طریق `fuzzy_scorer`. شباهت زیررشته‌ای را هم امتیاز می‌دهد و برای متن کوتاه روی نام بلند تطبیق اشتباه می‌سازد، پس پیش‌فرض نیست |
-
-### کتابخانه‌ها (نسخه‌های تست‌شده روی Windows، Python 3.13.9، فقط CPU)
-
-| کتابخانه | نسخه | کاربرد |
-|---|---|---|
-| `paddlepaddle` | 3.3.1 | موتور اجرای مدل‌ها |
-| `paddleocr` | 3.7.0 | رابط OCR |
-| `opencv-python` | 5.0.0.93 | خواندن عکس، تغییر اندازه، CLAHE، شارپ |
-| `numpy` | 2.3.5 | آرایه‌ی تصویر |
-| `rapidfuzz` | 3.14.6 | تطبیق تقریبی |
-| `fastapi` | 0.165.0 | API |
-| `uvicorn` | 0.54.0 | سرور |
-| `python-multipart` | 0.0.34 | دریافت فایل در FastAPI |
-| `pytest` | 9.2.0 | تست‌ها |
-
----
-
-## 3. نصب
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-اختیاری: برای رد کردن بررسی اتصال به سرور مدل‌ها در شروع:
-
-```powershell
-$env:PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK = "True"
-```
-
-بررسی اینکه OCR روی سیستم کار می‌کند:
-
-```powershell
-python scripts/ocr_check.py dataset/images/test1.jpg
-```
-
-> روی لینوکس یا مک ممکن است wheel های Paddle متفاوت لازم باشد. ببین [راهنمای نصب Paddle](https://www.paddlepaddle.org.cn/install/quick) و قبل از deploy حتماً یک بار روی همان سیستم تست کن.
-
----
-
-## 4. راه‌های اجرا
-
-### ۴.۱ دمو تعاملی (پیشنهادی برای نمایش)
-
-```powershell
-python scripts/demo.py
-```
-
-- Enter خالی: پنجره‌ی انتخاب فایل
-- کشیدن فایل داخل ترمینال یا paste مسیر
-- `q`: خروج
-- مدل فقط یک بار لود می‌شود
-- بعد از هر نتیجه، مراحل تأیید/رد/ورود دستی شبیه‌سازی می‌شود
-
-می‌توان مسیر عکس‌ها را هم مستقیم داد: `python scripts/demo.py a.jpg b.jpg`
-
-### ۴.۲ خط فرمان (یک عکس)
-
-```powershell
-python main.py dataset/images/test1.jpg
-python main.py dataset/images/test1.jpg --debug
-```
-
-| آرگومان | پیش‌فرض | توضیح |
-|---|---|---|
-| `image` | | مسیر عکس JPG/PNG |
-| `--debug` | خاموش | خروجی خام OCR، عملیات پیش‌پردازش و زمان مراحل را اضافه می‌کند |
-| `--serve` | خاموش | به‌جای تشخیص، سرور API را بالا می‌آورد |
-| `--host` | `127.0.0.1` | آدرس سرور. برای دسترسی از دستگاه دیگر `0.0.0.0` |
-| `--port` | `8000` | پورت سرور |
-
-کد خروج: `0` موفق، `2` خطا (مثلاً عکس نامعتبر).
-هر بار اجرا مدل را از اول لود می‌کند (۳ تا ۱۲ ثانیه).
-
-### ۴.۳ سرور API
-
-```powershell
-python main.py --serve --port 8000
-# یا
-uvicorn src.api:app --host 127.0.0.1 --port 8000
-```
-
-تست سریع:
-
-```powershell
-curl.exe http://127.0.0.1:8000/api/health
-curl.exe -X POST -F "file=@dataset/images/test1.jpg" http://127.0.0.1:8000/api/recognize
-```
-
-> در PowerShell حتماً `curl.exe` بنویس. `curl` یک alias برای دستور دیگری است.
-
-### ۴.۴ از Python
-
-```python
-from main import recognize_medicine
-result = recognize_medicine("dataset/images/test1.jpg", include_debug=False)
-print(result["status"], result["suggested_medicine"])
-```
-
-مدل و دیتاست یک بار لود و بین فراخوانی‌ها استفاده می‌شوند.
-
-### ۴.۵ اسکریپت‌ها
-
-| اسکریپت | کار |
-|---|---|
-| `scripts/ocr_check.py <image> [--save-raw path.json]` | فقط OCR: ناحیه‌ها، اطمینان و کادرها. تطبیق انجام نمی‌دهد |
-| `scripts/benchmark.py [--images ...] [--runs N] [--report path]` | زمان هر مرحله. پیش‌فرض ۳ اجرا برای هر عکس + یک warm-up اندازه‌گیری‌نشده |
-| `scripts/make_split.py` | ساخت split قفل‌شده‌ی tuning/test |
-| `scripts/evaluate.py` | ارزیابی دقت (بخش ۱۲) |
-| `scripts/demo.py` | دمو تعاملی |
-
----
-
-## 5. ساختار پروژه
+## 5. Architecture overview
 
 ```
-Medicine_Recognition/
-├── dataset/
-│   ├── images/                       # عکس‌ها
-│   └── annotations/
-│       ├── labels.csv                # داروهای داخل دیتاست (image_name,medicine_label)
-│       ├── labels.example.csv        # نمونه‌ی راهنما، نه داده‌ی واقعی
-│       ├── negatives.csv             # (اختیاری) عکس داروهای بیرون از دیتاست
-│       └── splits.csv                # (ساخته‌شده) تقسیم tuning/test
-├── src/
-│   ├── preprocessing/image_processor.py   # خواندن، اعتبارسنجی، resize، enhancement
-│   ├── ocr/
-│   │   ├── text_detector.py               # TextRegion و قوانین هندسی مجاورت
-│   │   └── text_extractor.py              # موتور PaddleOCR و خروجی خام
-│   ├── text_processing/normalizer.py      # نرمال‌سازی و اصلاح OCR
-│   ├── matching/
-│   │   ├── matcher.py                     # ساخت Query، تطبیق دقیق و تقریبی
-│   │   └── candidate_ranker.py            # حذف تکراری، رتبه‌بندی، ابهام
-│   ├── decision/
-│   │   ├── decision_engine.py             # آستانه ← SUGGESTED / UNKNOWN
-│   │   └── confirmation.py                # تأیید و ورود دستی
-│   ├── database/dataset_loader.py         # labels.csv ← برچسب‌های یکتا
-│   ├── evaluation/performance.py          # زمان‌سنج مراحل و آمار
-│   ├── pipeline.py                        # هماهنگ‌کننده‌ی همه‌ی مراحل
-│   └── api.py                             # FastAPI
-├── scripts/  ocr_check.py  benchmark.py  evaluate.py  make_split.py  demo.py
-├── tests/    test_api.py  test_dataset_loader.py  test_matching.py
-│             test_normalizer.py  test_pipeline.py
-├── outputs/                          # گزارش‌ها و requests.jsonl (ساخته می‌شود)
-├── main.py
-├── config.py
-└── requirements.txt
+image (bytes/path/ndarray)
+   │
+   ▼
+src/preprocessing/image_processor.py   header peek → dimension limits → decode → resize (960) [+ optional enhancement]
+   │
+   ▼
+src/ocr/text_extractor.py              PaddleOCR predict → parse (numpy-safe) → TextRegion(text, confidence, box, script)
+   │
+   ▼
+src/ocr/text_detector.py               reading order, adjacent pairs (RTL-aware: Persian pairs read right→left)
+   │
+   ▼
+src/matching/matcher.py                tokenize (protected + noise rules) → exact keys → fuzzy (RapidFuzz, 2-gate safeguard)
+   │
+   ▼
+src/matching/candidate_ranker.py       dedup by label, evidence ranking (support/coverage/prefix), ambiguity list
+   │
+   ▼
+src/decision/decision_engine.py        threshold decision SUGGESTED / UNKNOWN (+ ambiguous flag)
+   │
+   ▼
+src/decision/confirmation.py           thread-safe confirmation state machine (no dataset writes)
+   │
+   ▼
+src/api.py                             FastAPI surface; inference runs in the threadpool behind an inference lock
 ```
 
----
+Single normalization authority: `src/text_processing/normalizer.py`. The
+matcher never re-implements normalization. Raw OCR text is stored verbatim in
+results; corrections only produce *additional* comparison variants.
 
-## 6. دیتاست
-
-### labels.csv
-
-دقیقاً دو ستون لازم است:
-
-```csv
-image_name,medicine_label
-img001.jpg,AMOXICILLIN
-img002.jpg,IBUPROFEN
-```
-
-- چند عکس می‌توانند به یک دارو اشاره کنند.
-- هر برچسب نرمال می‌شود (حروف بزرگ، حذف علائم) و بر اساس کلید «فقط حروف و اعداد» یکتا می‌شود. پس `amoxicillin` و `AMOXICILLIN` و `Amoxicillin` یک برچسب‌اند.
-- ردیف‌هایی که `image_name` یا `medicine_label` خالی دارند نادیده گرفته می‌شوند.
-- فایل با BOM (`utf-8-sig`) هم درست خوانده می‌شود.
-- اگر هدر اشتباه باشد یا فایل نباشد، `DatasetError` می‌آید.
-- `duplicate_rows` تعداد ردیف‌های تکراری هر دارو را می‌شمارد. `missing_images` عکس‌های ذکرشده ولی ناموجود را گزارش می‌دهد.
-- هیچ پایگاه دارویی خارجی استفاده نمی‌شود. سیستم فقط نام‌های همین فایل را می‌شناسد.
-
-### negatives.csv (اختیاری، برای ارزیابی)
-
-عکس داروهایی که **در `labels.csv` نیستند**. جواب درست سیستم برای آن‌ها `UNKNOWN` است.
-
-```csv
-image_name,medicine_label
-neg001.jpg,SOMEDRUG
-neg002.jpg,
-```
-
-ستون `medicine_label` اختیاری است ولی اگر پر باشد برای گروه‌بندی در split استفاده می‌شود. اگر اسمش در `labels.csv` باشد اسکریپت‌ها خطا یا هشدار می‌دهند.
-
-### splits.csv
-
-توسط `make_split.py` ساخته می‌شود: `image_name, medicine_label, kind, split` (`kind`: `in_dataset` یا `negative`، `split`: `tuning` یا `test`).
-
----
-
-## 7. پایپ‌لاین مرحله به مرحله
+## 6. Directory structure
 
 ```
-عکس → اعتبارسنجی → resize → OCR → نرمال‌سازی/Query → تطبیق دقیق
-    → تطبیق تقریبی → رتبه‌بندی → تصمیم → SUGGESTED / UNKNOWN
-    → تأیید / رد / ورود دستی
+config.py                        all tunables + validation (ConfigError)
+main.py                          CLI: recognize an image / serve the API
+src/
+  api.py                         FastAPI app factory, request log (rotated)
+  pipeline.py                    MedicineRecognizer: model + dataset + stages
+  preprocessing/image_processor.py
+  ocr/text_extractor.py          PaddleOCR wrapper (+ raw output for debugging)
+  ocr/text_detector.py           TextRegion, boxes, adjacency, reading order
+  text_processing/normalizer.py  normalization/tokenization (EN + FA)
+  database/dataset_loader.py     labels.csv/aliases.csv loading + validation + protected tokens
+  matching/matcher.py            queries, exact/fuzzy matching, safeguards
+  matching/candidate_ranker.py   evidence ranking + ambiguity
+  decision/decision_engine.py    threshold decision
+  decision/confirmation.py       confirmation/manual-input state machine
+  evaluation/performance.py      stage timer + performance summary
+scripts/                         make_split / evaluate / benchmark / synthetic-FA tooling /
+                                 alias generation (M-03 guarded) / synonym report / confidence experiment
+dataset/annotations/             labels.csv (LOCKED), splits.csv (LOCKED), aliases.csv (verified),
+                                 aliases_proposed.csv (verified=no), labels_fa.csv + negatives_fa.csv (empty templates)
+dataset/images/                  test1.jpg, test2.jpg (the only real photos)
+dataset/synthetic_fa/            62 SYNTHETIC Persian images + manifest.csv (mechanism checks)
+dataset/persian_test/            drop zone for future real Persian photos (currently a README)
+docs/                            README_v1.md, README_v2.0.0.fa.md, synonym_taxonomy_report.md
+outputs/                         generated reports (never required at runtime)
+tests/                           143 pytest tests (stubs; no OCR model needed)
 ```
 
-**۱. اعتبارسنجی** — پسوند مجاز، حجم ≤ `max_upload_mb`، فایل خالی نباشد، عکس رنگی و قابل decode باشد، کوچک‌ترین ضلع ≥ `min_image_side`.
+## 7. OCR detection model
 
-**۲. پیش‌پردازش** — ضلع بلند به `max_image_side` (۹۶۰) کوچک می‌شود (`INTER_AREA`). اگر عکس از قبل کوچک‌تر باشد بزرگ نمی‌شود. اگر `enable_enhancement=True`، به ترتیب `enhancement_ops` اعمال می‌شود: `clahe` (کنتراست روی کانال L در فضای LAB، clipLimit 2.0، شبکه‌ی 8×8) و `sharpen` (unsharp mask سبک).
+`PP-OCRv5_mobile_det`, running on the 960 px image
+(`ocr_det_limit_side_len = 960`, `ocr_det_limit_type = "max"`), 4 CPU
+threads, mkldnn disabled (crashes on this Paddle build). Detection config was
+measured on the target machine and is deliberately unchanged in v2.1.0.
 
-**۳. OCR** — یک موتور PaddleOCR موقع شروع ساخته و برای همه‌ی عکس‌ها استفاده می‌شود. نواحی با اطمینان < `ocr_min_confidence` از خروجی حذف می‌شوند (در خروجی خام می‌مانند). نواحی به ترتیب خواندن (بالا به پایین، چپ به راست) مرتب می‌شوند.
+## 8. OCR recognition model
 
-**۴. نرمال‌سازی** — NFKC، حروف بزرگ، علائم به فاصله، فاصله‌ها یکی. کلمات نویز (`ignored_tokens`)، توکن‌های تک‌حرفی یا بدون حرف و توکن‌هایی که بیش از ۴۰٪ رقم دارند از Query حذف می‌شوند. متن اصلی OCR هیچ‌وقت تغییر نمی‌کند.
+`arabic_PP-OCRv5_mobile_rec` — the official PaddleOCR Arabic-script
+recognition model (covers Arabic, Persian, Urdu, Uyghur and Latin). Chosen in
+v2.0.0 after a measured comparison (see docs/README_v2.0.0.fa.md §2): it reads
+English drug names as well as the English-only model while also reading
+Persian. Cost: ~1.7-1.9× the English model's latency on the test machine —
+still far below the 6 s budget (§32). Revert to `en_PP-OCRv3_mobile_rec` in
+`config.py` for English-only deployments.
 
-**۵. اصلاح کنترل‌شده‌ی OCR** — ارقام `0→O`، `1→I`، `5→S`، `8→B` فقط در توکن‌هایی با شرایط زیر:
-- حداقل یک رقم داشته باشد،
-- حداقل ۴ حرف داشته باشد،
-- حداکثر ۲۵٪ رقم باشد.
+## 9. Supported languages
 
-پس `B12` و `500` و `MG` دست نمی‌خورند. هم نسخه‌ی اصلی و هم اصلاح‌شده جست‌وجو می‌شوند.
+- English/Latin: full support (unchanged since v1).
+- Persian/Farsi: normalization, protected tokens, verified-alias matching,
+  RTL geometry and manual input. Recognition quality depends on print size
+  and quality (see §12, §35).
+- Other Arabic-script languages ride along through the recognizer but are
+  untested and unsupported.
 
-**۶. ساخت Query** — برای هر ناحیه: توکن‌های تکی، جفت‌های مجاور، و کل دنباله (اگر ۲ تا ۶ توکن). اگر `combine_adjacent` روشن باشد، نواحی همسایه (هم‌ردیف یا دقیقاً زیر هم، طبق کادرها) ترکیب می‌شوند و فقط ۶ توکن آخر نگه داشته می‌شود. نواحی بدون کادر فقط وقتی جفت می‌شوند که پشت‌سرهم باشند. Query ها یکتا می‌شوند (کلید فشرده‌شده)، بر اساس اطمینان نزولی مرتب و به `max_queries` محدود می‌شوند.
+## 10. Image preprocessing
 
-**۷. تطبیق دقیق** — کلید Query برابر کلید یک برچسب ← امتیاز ۱۰۰، روش `EXACT`.
+1. Header peek (Pillow) — dimensions read WITHOUT decoding; files above
+   `max_image_dimension` (10000 px/side) or `max_image_pixels` (30 MP) are
+   rejected before any pixel is decoded (M-02, decompression-bomb guard).
+2. Decode (OpenCV, `IMREAD_COLOR`).
+3. Validation: 3-channel image, min side ≥ 120 px, max limits re-checked on
+   the decoded array.
+4. Resize long side to ≤ 960 px (always), optional CLAHE + sharpen
+   (`enable_enhancement`, default off).
 
-**۸. تطبیق تقریبی** — Query هایی که دقیق نبودند و کلیدشان ≥ `min_fuzzy_query_length` است با `fuzzy_scorer` روی همه‌ی برچسب‌ها سنجیده می‌شوند. فقط امتیاز ≥ `fuzzy_candidate_cutoff` و حداکثر `top_k_per_query` نتیجه نگه داشته می‌شود. روش `FUZZY`.
+## 11. Text normalization
 
-**۹. رتبه‌بندی** — برای هر دارو بهترین شاهد نگه داشته می‌شود (امتیاز بالاتر؛ در تساوی EXACT؛ بعد اطمینان OCR بالاتر). مرتب‌سازی: امتیاز نزولی، EXACT قبل از FUZZY، اطمینان OCR، نام. حداکثر `max_candidates` کاندیدا.
+`normalize_text()`: NFKC, uppercase, punctuation → space, whitespace
+collapse; keeps `A-Z0-9` and the Arabic-script ranges (including پ چ ژ گ ک ی).
+`compact_key()`: letters+digits only. ASCII input yields byte-identical output
+to the v1 implementation (regression-tested). The controlled OCR-correction
+variant (0→O, 1→I, 5→S, 8→B) is applied only to mostly-alphabetic Latin
+tokens ≥ 4 chars — never to Persian tokens, never to the stored raw text.
 
-**۱۰. تشخیص ابهام** — اگر اختلاف نفر اول و دوم ≤ `ambiguity_margin` باشد، `ambiguous=true` و همه‌ی کاندیداهای در این فاصله در `alternatives` می‌آیند. این در هر دو حالت `SUGGESTED` و `UNKNOWN` محاسبه می‌شود.
+## 12. Persian text processing
 
-**۱۱. تصمیم**
-- بهترین امتیاز ≥ `match_threshold` ← `SUGGESTED` (`user_confirmation_required=true`)
-- در غیر این صورت ← `UNKNOWN` (`manual_input_required=true`)، ولی `candidates` همچنان برمی‌گردد.
+- Arabic Yeh ي/ى → Persian ی, Kaf ك → ک, ة → ه, hamza forms أ إ ٱ → ا (آ kept
+  distinct), diacritics/tatweel/ZWJ removed, ZWNJ treated as a space.
+- Persian ۰-۹ and Arabic-Indic ٠-٩ digits → ASCII.
+- Persian noise vocabulary (dosage forms, packaging/regulatory words) is
+  ignored at token level; protected tokens (from labels + verified aliases)
+  survive the filters so strength tokens like ب 12 match.
+- RTL geometry: same-row Persian pairs are ordered right→left before joining;
+  split names (one row or two stacked lines) re-join; distant regions never
+  concatenate.
+- Known Persian OCR failure modes (measured): initial-letter corruption
+  (پ→ب, آ→ا, dropped ا/ی), which motivated the high-evidence fuzzy override
+  (§16); small curved foil printing unreadable (`test1.jpg`'s Persian name).
 
----
+## 13. Tokenization
 
-## 8. همه‌ی پارامترهای config.py
+`tokenize(text, ignored, protected)` drops: ignored noise tokens (units,
+packaging, regulatory words — EN + FA sets), single characters, and
+mostly-digit tokens (> 40% digits). PROTECTED tokens — derived from canonical
+labels and VERIFIED aliases only (H-03) — bypass all three rules, so
+"VITAMIN B12" keeps B12, "PENICILLIN V" keeps V and "CO-TRIMOXAZOLE" keeps CO
+while "EXP 2027" and "500" still vanish. Queries are built from single
+tokens, adjacent pairs and short full sequences; the whole page is never
+blindly concatenated.
 
-همه‌ی مقادیر قابل‌تنظیم در کلاس `Config` هستند. هیچ عدد جادویی دیگری در ماژول‌ها نیست.
+## 14. Alias architecture
 
-### ۸.۱ مسیرها
+- `aliases.csv` — VERIFIED rows only (currently 3, evidence documented in the
+  repo). Loaded by default.
+- `aliases_proposed.csv` — 319 machine-proposed rows (`verified=no`) for all
+  192 labels. NEVER loaded into the matcher; promotion into
+  `aliases.csv`/`VERIFIED` requires human verification against real photos.
+- Alias matching returns the CANONICAL English label and the alias display
+  form (`matched_alias` field).
+- Validation at load: unknown canonical label, alias→two different labels,
+  alias equal to another medicine's label — all raise `DatasetError` with the
+  file line number (M-04).
+- `scripts/make_alias_files.py` regenerates both files and REFUSES to
+  overwrite user-verified rows without `--force` (M-03).
 
-| پارامتر | پیش‌فرض | توضیح |
-|---|---|---|
-| `root` | پوشه‌ی پروژه | ریشه‌ی مسیرها |
-| `labels_path` | `dataset/annotations/labels.csv` | فایل برچسب‌ها |
-| `images_dir` | `dataset/images` | پوشه‌ی عکس‌ها |
-| `outputs_dir` | `outputs` | گزارش‌ها و `requests.jsonl` |
+## 15. Exact matching
 
-### ۸.۲ اعتبارسنجی آپلود
+Compact query key == label key or verified-alias key → score 100.0, method
+EXACT. Alias keys identical to their own canonical key are skipped (the label
+path already covers them); keys identical to a DIFFERENT medicine's label are
+rejected at load time. Exact hits carry full evidence (coverage 1.0,
+prefix = key length).
 
-| پارامتر | پیش‌فرض | توضیح |
-|---|---|---|
-| `allowed_extensions` | `.jpg .jpeg .png` | فرمت‌های مجاز |
-| `max_upload_mb` | `10.0` | سقف حجم فایل. بیشتر ← خطای ۴۱۳ |
-| `min_image_side` | `120` | حداقل پیکسل برای هر ضلع. کمتر ← خطای ۴۰۰ |
+## 16. Fuzzy matching
 
-### ۸.۳ پیش‌پردازش
+RapidFuzz `fuzz.ratio` (0..100) over label + alias keys, cutoff
+`fuzzy_candidate_cutoff` = 50, per-query top-5. Two safety gates (v2.1.0):
 
-| پارامتر | پیش‌فرض | توضیح |
-|---|---|---|
-| `max_image_side` | `960` | سقف ضلع بلند. کمتر کردن سریع‌تر ولی خوانایی کمتر (در آزمایش، ۸۰۰ و ۷۳۶ باعث گم‌شدن اسم دارو شد) |
-| `enable_enhancement` | `False` | روشن‌کردن بهبود تصویر. در شرایط نور بد ممکن است کمک کند، ولی باید با ارزیابی سنجیده شود |
-| `enhancement_ops` | `("clahe", "sharpen")` | ترتیب و نوع عملیات بهبود. فقط این دو معتبرند، غیر از این خطا می‌دهد |
+1. **Prefix gate**: the query key must share ≥ `fuzzy_min_common_prefix`
+   (3, Latin) or `fuzzy_min_common_prefix_fa` (2, Persian) leading characters
+   with the target — suffix-only lookalikes (drug-name endings) are rejected.
+2. **High-evidence override**: `fuzzy_prefix_override_score` = 80 — a
+   candidate with similarity ≥ 80 is kept even without the prefix, because
+   near-identical keys cannot be a suffix collision. This gate was calibrated
+   on real OCR replays: Persian OCR often corrupts ONLY the first letter
+   (پ→ب dots, آ↔ا, dropped alef) which zeroes the prefix on an otherwise
+   near-identical word (measured 90.9); the audited dangerous pairs stay
+   rejected (MELATONIN→METRONIDAZOLE 54.5; کپسول→کاپتوپریل 57.1).
 
-### ۸.۴ OCR
+`min_fuzzy_query_length` (4, Latin) and `min_fuzzy_query_length_fa` (6,
+Persian) still guard minimum query length. Persian digits ۰-۹ are never
+mapped to letters (that Latin digit→letter correction is not applied to
+Arabic-script tokens).
 
-| پارامتر | پیش‌فرض | توضیح |
-|---|---|---|
-| `ocr_language` | `"en"` | زبان. وقتی نام مدل‌ها داده شده، Paddle آن را نادیده می‌گیرد و در لاگ هشدار می‌دهد (بی‌خطر) |
-| `ocr_min_confidence` | `0.30` | حداقل اطمینان هر ناحیه. پایین‌تر ← نویز بیشتر، بالاتر ← متن تار حذف می‌شود |
-| `ocr_det_model` | `PP-OCRv5_mobile_det` | مدل تشخیص محل متن |
-| `ocr_rec_model` | `en_PP-OCRv3_mobile_rec` | مدل خواندن متن |
-| `ocr_rec_batch_size` | `16` | تعداد کادر در هر batch خواندن. ۳۲ سودی نداشت |
-| `ocr_det_limit_side_len` | `960` | حد اندازه‌ی ورودی تشخیص |
-| `ocr_det_limit_type` | `"max"` | `max` یعنی ضلع بلند به این حد محدود می‌شود و ضلع کوتاه ناخواسته بزرگ نمی‌شود |
-| `ocr_num_threads` | `4` | تعداد ترد (`OMP_NUM_THREADS`). روی ماشین ۱۶ هسته‌ی تو از ۱۶ ترد سریع‌تر و پایدارتر بود. فقط اگر این متغیر محیطی از قبل تنظیم نشده باشد اعمال می‌شود |
-| `ocr_use_mkldnn` | `False` | oneDNN. **روی این نسخه‌ی Paddle کرش می‌کند**، روشنش نکن |
+## 17. Candidate ranking
 
-موتور همیشه با این گزینه‌ها ساخته می‌شود: `use_doc_orientation_classify=False`، `use_doc_unwarping=False`، `use_textline_orientation=False` (برای سرعت، چرخش و صاف‌سازی سند خاموش است).
+Per canonical label: strongest match kept (score → EXACT → coverage →
+prefix → confidence), `support` = number of distinct query keys that hit the
+label. Order: score ↓, EXACT first, support ↓, coverage ↓, prefix ↓,
+confidence ↓. **No alphabetical term** (H-04): when evidence is truly
+indistinguishable the candidates keep their OCR-order and the decision
+reports them as ambiguous. The additive `support` field is exposed in the
+candidate payload.
 
-### ۸.۵ تطبیق و تصمیم
+## 18. Ambiguity handling
 
-| پارامتر | پیش‌فرض | توضیح |
-|---|---|---|
-| `match_threshold` | `60.0` | آستانه‌ی پیشنهاد (۰ تا ۱۰۰). بالاتر ← پیشنهاد اشتباه کمتر، UNKNOWN بیشتر. روی مجموعه‌ی tuning تنظیم شود، نه test |
-| `fuzzy_scorer` | `"ratio"` | هر نام از `rapidfuzz.fuzz`، مثلاً `ratio`، `WRatio`، `partial_ratio`. پیش‌فرض سخت‌گیرتر و قابل‌پیش‌بینی‌تر است |
-| `fuzzy_candidate_cutoff` | `50.0` | کمترین امتیازی که وارد فهرست کاندیداها می‌شود |
-| `min_query_length` | `3` | Query با کلید کوتاه‌تر از این اصلاً ساخته نمی‌شود |
-| `min_fuzzy_query_length` | `4` | Query کوتاه‌تر از این فقط تطبیق دقیق می‌شود، نه تقریبی (برای جلوگیری از تطبیق تصادفی) |
-| `top_k_per_query` | `5` | حداکثر نتیجه‌ی تقریبی برای هر Query |
-| `max_candidates` | `5` | حداکثر کاندیدای برگشتی (سقف Top-5 در ارزیابی) |
-| `max_queries` | `300` | سقف تعداد Query برای هر عکس (جلوگیری از کندی روی عکس‌های پرمتن) |
-| `combine_adjacent` | `True` | ترکیب نواحی همسایه برای نام‌های شکسته روی چند خط |
-| `ambiguity_margin` | `5.0` | اگر فاصله‌ی امتیاز دو کاندیدای اول از این کمتر یا مساوی باشد، `ambiguous=true` |
-| `ignored_tokens` | مجموعه‌ی کلمات نویز | شکل‌ها (TABLET، SYRUP، …)، واحدها (MG، ML، IU، …)، بسته‌بندی و مقررات (EXP، BATCH، LOT، STORE، WARNING، PHARMA، LTD، …) و کلمات رایج (THE، AND، FOR، …) که نباید با نام دارو تطبیق بخورند |
+Single implementation (`candidate_ranker.ambiguity(ranked, margin)`): the top
+candidate is flagged ambiguous when a second candidate is within
+`ambiguity_margin` (5.0) — including exact score ties regardless of margin.
+An ambiguous result keeps `status = SUGGESTED` (user confirmation is already
+mandatory) and lists `alternatives`; UNKNOWN is produced when the top score
+is below the threshold or nothing matched.
 
-### ۸.۶ سرویس
+## 19. Decision engine
 
-| پارامتر | پیش‌فرض | توضیح |
-|---|---|---|
-| `log_requests` | `True` | نوشتن هر تشخیص در `outputs/requests.jsonl` (بدون ذخیره‌ی عکس) |
-| `service_title` | `Medicine Name Recognition` | عنوان FastAPI |
+`decide()`: best candidate score ≥ `match_threshold` (60.0, unchanged since
+v1, never tuned on the test set) → SUGGESTED with
+`user_confirmation_required = true`; otherwise UNKNOWN with
+`manual_input_required = true`. The score is a RapidFuzz similarity, NOT a
+probability; the decision is suggestion-only.
 
-### ۸.۷ متد کمکی
+## 20. Full processing pipeline
 
-`Config.image_files()` لیست مرتب‌شده‌ی عکس‌های `images_dir` با پسوند مجاز را برمی‌گرداند (بنچمارک از آن استفاده می‌کند).
+`MedicineRecognizer.recognize()` stages (timed, reported in every result):
+image_loading → preprocessing → ocr → normalization → exact_matching →
+fuzzy_matching → ranking → decision. Total time is the sum of the stages.
+The same pipeline serves the CLI, the demo and the API. When a `Dataset` is
+injected, it behaves exactly like a config-loaded one — including aliases
+(M-01 regression-tested).
 
----
+## 21. Configuration reference
 
-## 9. ثابت‌ها و قوانین داخلی کد
+All in `config.py`; invalid values raise `ConfigError` at startup (L-05).
 
-این‌ها در `config.py` نیستند و داخل کد ثابت‌اند. اگر لازم شد تغییر دهی، باید کد را عوض کنی.
+| Group | Key | Default | Meaning |
+|---|---|---|---|
+| paths | `labels_path` / `aliases_path` / `images_dir` / `outputs_dir` | repo defaults | dataset locations |
+| upload | `allowed_extensions` | .jpg .jpeg .png | accepted upload types |
+| upload | `max_upload_mb` | 10.0 | byte-size cap (413) |
+| upload | `min_image_side` | 120 | minimum side after decode |
+| upload | `max_image_dimension` | 10000 | per-side cap from the header (M-02) |
+| upload | `max_image_pixels` | 30,000,000 | total-pixel cap from the header (M-02) |
+| preprocess | `max_image_side` | 960 | resize long side |
+| preprocess | `enable_enhancement` / `enhancement_ops` | off / clahe+sharpen | optional enhancement |
+| ocr | `ocr_det_model` | PP-OCRv5_mobile_det | detector |
+| ocr | `ocr_rec_model` | arabic_PP-OCRv5_mobile_rec | recognizer |
+| ocr | `ocr_min_confidence` | 0.30 | region floor |
+| ocr | `ocr_det_limit_side_len` / `_type` | 960 / max | detection input size |
+| ocr | `ocr_num_threads` | 4 | CPU threads |
+| matching | `match_threshold` | 60.0 | SUGGESTED threshold (never test-tuned) |
+| matching | `fuzzy_scorer` / `fuzzy_candidate_cutoff` | ratio / 50 | fuzzy backend |
+| matching | `min_query_length` / `min_fuzzy_query_length` / `min_fuzzy_query_length_fa` | 3 / 4 / 6 | query floors |
+| matching | `fuzzy_min_common_prefix` / `_fa` | 3 / 2 | prefix gate (H-02) |
+| matching | `fuzzy_prefix_override_score` | 80.0 | high-evidence override (H-02) |
+| matching | `ambiguity_margin` | 5.0 | near-tie margin |
+| matching | `top_k_per_query` / `max_candidates` / `max_queries` | 5 / 5 / 300 | caps |
+| service | `log_requests` / `log_max_mb` / `log_backups` | true / 5 / 1 | request-log rotation (L-09) |
+| service | `service_title` / `service_version` | Medicine Name Recognition / 2.1.0 | API metadata |
 
-| مقدار | محل | توضیح |
-|---|---|---|
-| `MAX_RAW_UPLOAD_BYTES = 25 MB` | `api.py` | بیشینه‌ی بایتی که از آپلود خوانده می‌شود، قبل از بررسی `max_upload_mb` |
-| `max_pending = 500` | `confirmation.py` | تعداد `request_id` نگه‌داری‌شده در RAM؛ قدیمی‌ترین حذف می‌شود |
-| طول نام دستی | `confirmation.py` | حداقل ۲ و حداکثر ۱۲۰ کاراکتر (بعد از نرمال‌سازی) و دارای حرف انگلیسی |
-| `request_id` | `api.py` | ۱۲ کاراکتر اول `uuid4().hex` |
-| نگاشت اصلاح OCR | `normalizer.py` | `0→O`، `1→I`، `5→S`، `8→B` |
-| شرط اصلاح OCR | `normalizer.py` | ≥ ۴ حرف، ≥ ۱ رقم، ≤ ۲۵٪ رقم |
-| حذف توکن عددی | `normalizer.py` | توکن با > ۴۰٪ رقم یا تک‌حرفی یا بدون حرف |
-| `same_row` | `text_detector.py` | هم‌پوشانی عمودی ≥ ۵۰٪ ارتفاع کوتاه‌تر و فاصله‌ی افقی ≤ ۱.۵ × ارتفاع بزرگ‌تر |
-| `stacked` | `text_detector.py` | فاصله‌ی عمودی بین ‎−۰.۲ تا ۱.۰ برابر ارتفاع و هم‌پوشانی افقی ≥ ۳۰٪ عرض کوتاه‌تر |
-| طول ترکیب | `matcher.py` | ترکیب نواحی همسایه: ۶ توکن آخر؛ دنباله‌ی کامل فقط وقتی ۲ تا ۶ توکن |
-| قفل inference | `api.py` | `threading.Lock`: Paddle هم‌زمانی را تحمل نمی‌کند، پس درخواست‌ها نوبتی‌اند |
-| `under_6_seconds` | `performance.py` | هدف زمانی ۶۰۰۰ms برای هر عکس |
-| p95 | `performance.py` | `ordered[min(n-1, int(n*0.95))]` |
+## 22. Dataset structure
 
----
+- `dataset/annotations/labels.csv` — **LOCKED**: `image_name,medicine_label`,
+  192 unique canonical labels, byte-identical to the initial commit (verified
+  by git). Labels are normalized/deduplicated on load.
+- `dataset/annotations/splits.csv` — **LOCKED**: frozen tuning/test split
+  produced once by `scripts/make_split.py` (`--force` required to replace).
+  The split has NO images yet, so it has never been evaluated.
+- `dataset/annotations/labels_fa.csv`, `negatives_fa.csv` — header-only
+  templates for future real Persian photos and negative samples.
+- `dataset/synthetic_fa/` — 62 SYNTHETIC Persian images + manifest (mechanism
+  checks only; never part of the test split).
 
-## 10. خروجی recognize (همه‌ی فیلدها)
+## 23. Alias management
 
-| فیلد | نوع | توضیح |
-|---|---|---|
-| `status` | string | `SUGGESTED` یا `UNKNOWN` |
-| `suggested_medicine` | string / null | نام پیشنهادی. در UNKNOWN برابر null |
-| `match_score` | float / null | امتیاز شباهت ۰ تا ۱۰۰. در UNKNOWN برابر null |
-| `matched_text` | string / null | متنی از عکس که به این دارو تطبیق خورد |
-| `detected_texts` | list | همه‌ی متن‌های خوانده‌شده (اصلی، بدون تغییر) |
-| `user_confirmation_required` | bool | در SUGGESTED برابر true |
-| `manual_input_required` | bool | در UNKNOWN برابر true |
-| `threshold` | float | آستانه‌ی استفاده‌شده |
-| `ambiguous` | bool | آیا دو کاندیدای اول نزدیک‌اند |
-| `alternatives` | list | نام داروهای نزدیک به اولی |
-| `ocr_confidence` | float / null | اطمینان OCR برای تطبیق برنده (فقط SUGGESTED) |
-| `candidates` | list | تا ۵ کاندیدا: `medicine_label`، `match_score`، `matched_text`، `ocr_confidence`، `matching_method` (`EXACT`/`FUZZY`). در UNKNOWN هم برمی‌گردد |
-| `detected_regions` | list | هر ناحیه: `text`، `ocr_confidence`، `bounding_box` (`[x1,y1,x2,y2]`) |
-| `processing_time_ms` | float | زمان کل (جمع مراحل، بدون لود مدل) |
-| `timings_ms` | dict | زمان هر مرحله: `image_loading`، `preprocessing`، `ocr`، `normalization`، `exact_matching`، `fuzzy_matching`، `ranking`، `total` |
-| `ocr_model_load_ms` | float / null | زمان لود مدل (یک بار) |
-| `queries_matched` | int | تعداد Query ساخته‌شده |
-| `labels_in_dataset` | int | تعداد برچسب یکتا |
-| `request_id` | string | فقط در API؛ برای تأیید/ورود دستی |
+Lifecycle: propose (`make_alias_files.py`) → verify against real photos by a
+human → move verified rows into the script's `VERIFIED` list → regenerate
+(the M-03 guard refuses destructive regeneration). Loader validation (M-04)
+rejects unknown targets, conflicting mappings and label collisions with line
+numbers. Questionable entries are NEVER auto-approved or auto-deleted; they
+stay in `aliases_proposed.csv` with `verified=no`.
 
-با `--debug` (یا `include_debug=True`) این‌ها هم اضافه می‌شود: `preprocess_ops`، `raw_ocr`، `raw_ocr_engine_output`.
+Semantic duplicates (ACETAMINOPHEN/PARACETAMOL, THIAMINE/VITAMIN B1,
+CYANOCOBALAMIN/VITAMIN B12, CHOLECALCIFEROL/VITAMIN D3, …) are documented in
+[docs/synonym_taxonomy_report.md](docs/synonym_taxonomy_report.md) (11
+groups) and require a human medical-domain decision; nothing was merged.
 
-> زمان `normalization` در واقع زمان ساخت Query هاست.
-
----
-
-## 11. API برای اپ موبایل
-
-سرور **هیچ رابط وب ندارد**؛ `/docs` و `/redoc` عمداً خاموش‌اند. فقط JSON برمی‌گرداند و جز `request_id` کوتاه‌مدت وضعیتی نگه نمی‌دارد.
-
-### جریان پیشنهادی در اپ
-
-1. ارسال عکس به `POST /api/recognize`
-2. نمایش `suggested_medicine`، `match_score` و `detected_texts` و پرسیدن «آیا درست است؟»
-3. ارسال تأیید، رد یا نام دستی
-
-### Endpoint ها
-
-#### `GET /api/health`
-`status`، `ocr_loaded`، `labels_in_dataset`، `ocr_model_load_ms`، `threshold`.
-
-#### `POST /api/recognize`
-فرم multipart با فیلد `file` (JPG/JPEG/PNG).
+## 24. Installation
 
 ```bash
-curl -X POST -F "file=@photo.jpg" http://HOST:8000/api/recognize
+python -m venv venv && source venv/bin/activate    # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest tests -q                          # 143 tests, no OCR model needed
 ```
 
-نمونه‌ی جواب `SUGGESTED` (خلاصه):
+`requirements.txt` pins the versions verified on the Linux CPU test machine
+(Python 3.12.16, x86_64): opencv-python-headless 4.13.0.90, numpy 2.1.3,
+rapidfuzz 3.14.3, pillow 11.3.0 (header peek, M-02), paddlepaddle 3.3.1,
+paddleocr 3.7.0, fastapi 0.128.0, uvicorn 0.44.0, python-multipart 0.0.24,
+pytest 9.0.2, httpx 0.28.1. A fresh-venv install of these pins passes the
+full suite. On other platforms install the matching Paddle CPU wheels first
+(https://www.paddlepaddle.org.cn/install/quick). The first OCR run downloads
+the model files to the local Paddle cache (~40 MB) and adds a few seconds.
+
+## 25. Execution methods
+
+```bash
+python main.py dataset/images/test1.jpg --debug   # CLI recognition (JSON)
+python main.py --serve --port 8000                # API server (uvicorn)
+python scripts/demo.py                            # interactive demo
+python scripts/benchmark.py --runs 5              # latency benchmark
+python scripts/evaluate.py --subset tuning        # evaluation (needs images)
+python scripts/evaluate_synthetic_fa.py           # SYNTHETIC Persian check
+python scripts/make_alias_files.py [--force]      # regenerate alias files (guarded)
+python scripts/report_synonyms.py                 # synonym taxonomy report
+python scripts/experiment_confidence.py           # M-07 offline experiment
+```
+
+## 26. API documentation
+
+FastAPI, no docs UI (`docs_url=None`). Endpoints:
+
+- `GET /api/health` → status, `ocr_loaded`, `labels_in_dataset`,
+  `ocr_model_load_ms`, `threshold`.
+- `POST /api/recognize` — multipart `file` (jpg/png ≤ 10 MB). Errors: 415
+  wrong type, 413 too large, 400 invalid/oversized image, 500 generic
+  internal error (details logged, never returned; L-03). Blocking inference
+  runs in the FastAPI threadpool behind an inference lock (H-05); health
+  stays responsive during recognition (tested).
+- `POST /api/confirm` — `{request_id, accepted, medicine_name?}`.
+- `POST /api/manual-input` — `{request_id, medicine_name}` (English or
+  Persian letters required; 2-120 chars after normalization).
+
+Response contract (unchanged since v1 except additive fields):
 
 ```json
 {
   "status": "SUGGESTED",
-  "suggested_medicine": "AMOXICILLIN",
-  "match_score": 73.7,
-  "matched_text": "AMO KCILL",
-  "detected_texts": ["Amoxicillin", "500 MG", "CAPSULE"],
+  "suggested_medicine": "METRONIDAZOLE",
+  "match_score": 100.0,
+  "matched_text": "متروماکس",
+  "detected_texts": ["MetromaX 250", "متروماكس", "..."],
   "user_confirmation_required": true,
   "manual_input_required": false,
   "threshold": 60.0,
   "ambiguous": false,
   "alternatives": [],
+  "ocr_confidence": 0.9419,
   "candidates": [
-    {"medicine_label": "AMOXICILLIN", "match_score": 73.7, "matched_text": "AMO KCILL",
-     "ocr_confidence": 0.94, "matching_method": "FUZZY"}
+    {"medicine_label": "METRONIDAZOLE", "match_score": 100.0, "matched_text": "متروماکس",
+     "ocr_confidence": 0.9419, "matching_method": "EXACT", "matched_alias": "متروماکس",
+     "support": 1}
   ],
-  "processing_time_ms": 2766.0,
-  "request_id": "b1c2d3e4f5a6"
+  "processing_time_ms": 1523.4,
+  "timings_ms": {"image_loading": 21.0, "preprocessing": 9.0, "ocr": 1400.0,
+                 "normalization": 1.5, "exact_matching": 0.1, "fuzzy_matching": 2.0,
+                 "ranking": 0.0, "total": 1433.7},
+  "detected_regions": [{"text": "MetromaX 250", "ocr_confidence": 0.9419,
+                        "bounding_box": [209, 252, 366, 295], "script": "mixed"}],
+  "detected_scripts": ["latin", "persian"],
+  "queries_matched": 22,
+  "labels_in_dataset": 192,
+  "request_id": "1f0c3c2e9ab4"
 }
 ```
 
-جواب `UNKNOWN`: `suggested_medicine` و `match_score` برابر `null`، `user_confirmation_required=false`، `manual_input_required=true`.
+UNKNOWN responses carry `suggested_medicine: null`, `match_score: null`,
+`manual_input_required: true`. Additive v2.x fields: `matched_alias`,
+`script`, `detected_scripts`, `support`, `request_id`, timings.
 
-#### `POST /api/confirm`
+## 27. API response examples
 
-```json
-{"request_id": "b1c2d3e4f5a6", "accepted": true}
+Suggestion from a verified Persian alias (test2.jpg, real run):
+
+```
+status=SUGGESTED  suggested_medicine=METRONIDAZOLE  match_score=100.0
+matched_text=متروماکس  matching_method=EXACT  matched_alias=متروماکس
 ```
 
-- `accepted: true` ← `CONFIRMED` با نام پیشنهادی (اگر پیشنهادی نبوده باشد، خطای ۴۰۰)
-- `accepted: false` ← `REJECTED` و `manual_input_required: true`
-- `accepted: false` همراه با `medicine_name` ← مثل ورود دستی
+Partial English print (test1.jpg, real run):
 
-#### `POST /api/manual-input`
-
-```json
-{"request_id": "b1c2d3e4f5a6", "medicine_name": "amoxicillin clavulanate"}
+```
+status=SUGGESTED  suggested_medicine=AMOXICILLIN  match_score=60.9
+matching_method=FUZZY   (curved foil Persian name unreadable; the English
+fragments rescue the match)
 ```
 
-← `MANUAL_ACCEPTED` با نام نرمال‌شده (`AMOXICILLIN CLAVULANATE`). **`dataset_updated` همیشه `false` است.** نام دستی هرگز در دیتاست ذخیره نمی‌شود.
+Unregistered medicine:
 
-### وضعیت‌ها
-
-| رویداد | `status` |
-|---|---|
-| تشخیص موفق | `SUGGESTED` / `UNKNOWN` |
-| قبول پیشنهاد | `CONFIRMED` |
-| رد پیشنهاد | `REJECTED` |
-| ورود دستی | `MANUAL_ACCEPTED` |
-
-### کدهای خطا
-
-| کد | معنی |
-|---|---|
-| 400 | عکس خراب یا خیلی کوچک؛ نام دستی نامعتبر؛ تأیید بدون پیشنهاد |
-| 404 | `request_id` ناشناخته (مثلاً بعد از ری‌استارت سرور) |
-| 413 | فایل بزرگ‌تر از `max_upload_mb` |
-| 415 | فرمت فایل پشتیبانی نمی‌شود |
-| 500 | خطای OCR (سمت سرور) |
-
-### لاگ
-
-هر تشخیص در `outputs/requests.jsonl` یک خط می‌نویسد: `request_id`، `image_name`، `status`، `suggested_medicine`، `match_score`، `detected_texts`، `timings_ms`، `elapsed_ms`. عکس ذخیره نمی‌شود. با `log_requests=False` خاموش می‌شود.
-
----
-
-## 12. ارزیابی
-
-### ۱۲.۱ دو نوع عکس
-
-| نوع | تعریف | جواب درست |
-|---|---|---|
-| `in_dataset` | دارو در `labels.csv` هست | پیشنهاد همان دارو |
-| `negative` | دارو در `labels.csv` **نیست** | `UNKNOWN` |
-
-Negative ها خطرناک‌ترین رفتار اپ را می‌سنجند: پیشنهاد اشتباه برای دارویی که اصلاً در لیست نیست.
-
-### ۱۲.۲ ساخت split قفل‌شده
-
-```powershell
-python scripts/make_split.py
+```
+status=UNKNOWN  suggested_medicine=null  manual_input_required=true
 ```
 
-| آرگومان | پیش‌فرض | توضیح |
-|---|---|---|
-| `--labels` | `dataset/annotations/labels.csv` | |
-| `--negatives` | `dataset/annotations/negatives.csv` | اگر نباشد، فقط in_dataset |
-| `--output` | `dataset/annotations/splits.csv` | |
-| `--test-fraction` | `0.3` | سهم test |
-| `--seed` | `42` | برای تکرارپذیری |
-| `--force` | خاموش | بازنویسی split موجود (نتایج قبلی دیگر قابل‌مقایسه نیستند) |
+## 28. Confirmation workflow
 
-- همه‌ی عکس‌های یک دارو در یک طرف می‌افتند تا نشت اطلاعات نباشد.
-- Negative ها و in_dataset ها جدا تقسیم می‌شوند تا هر دو در هر طرف باشند.
-- اگر `splits.csv` موجود باشد، بدون `--force` دوباره ساخته نمی‌شود.
-- لیست نام‌ها برای تطبیق همیشه کامل است؛ فقط عکس‌های ارزیابی تقسیم می‌شوند.
+1. `POST /api/recognize` returns a `request_id` and remembers the outcome.
+2. `POST /api/confirm {accepted: true}` → CONFIRMED (only when a suggestion
+   exists). `accepted: false` → REJECTED; with `medicine_name` it flows
+   straight into manual input.
+3. `POST /api/manual-input` → MANUAL_ACCEPTED (also allowed after REJECTED).
+4. Repeating the same final action is idempotent (safe network retries);
+   contradictory transitions (confirm after reject, manual after confirm,
+   different name after manual) return 400 (M-06, state-machine tested under
+   concurrency).
+5. `dataset_updated` is ALWAYS false. Nothing is written to the dataset; no
+   photo is stored.
 
-### ۱۲.۳ اجرای ارزیابی
+## 29. Testing strategy
 
-```powershell
-python scripts/evaluate.py                    # همه (labels + negatives در صورت وجود)
-python scripts/evaluate.py --subset tuning    # حین تنظیم
-python scripts/evaluate.py --subset test      # نهایی، فقط یک بار
-```
+143 deterministic pytest tests (v2.1.0; 44 in v1, 82 in v2.0.0). OCR is
+stubbed everywhere except tool runs; no test depends on the Paddle model.
+Areas: normalizer (EN/FA), tokenizer + protected tokens, exact/fuzzy
+matching, prefix/override safeguards, alias loading + collisions, evidence
+ranking + ties, ambiguity, decision engine, pipeline integration (injected
+datasets), OCR parsing robustness, image validation (crafted header-only
+PNGs, corrupted JPEG, truncated PNG, pixel bombs), API contract + concurrency
+(health during 2 s blocking OCR, parallel recognize+confirm), confirmation
+state machine (incl. thread races), dataset loading/splits, config
+validation, adversarial inputs. Third-party deprecation warnings (pyparsing
+via paddleocr's dependency chain) are noted and harmless.
 
-| آرگومان | پیش‌فرض | توضیح |
-|---|---|---|
-| `--labels` | `labels.csv` | |
-| `--negatives` | `negatives.csv` | |
-| `--splits` | `splits.csv` | |
-| `--subset` | `all` | `all` / `tuning` / `test` |
-| `--images` | `dataset/images` | |
-| `--limit` | بدون | فقط N ردیف اول |
-| `--report` | `outputs/evaluation_report.json` (یا `..._<subset>.json`) | |
+## 30. Evaluation methodology
 
-### ۱۲.۴ معیارها
+Three explicitly separated evidence classes (M-05):
 
-**in-dataset (`overall`)**
+1. **Smoke (real photos, repo)**: test1/test2 through the pipeline.
+2. **SYNTHETIC mechanism checks** (dataset/synthetic_fa): proves the Persian
+   path works; proposed aliases were derived from the same label list, so
+   these numbers are circular for accuracy and are never presented as real
+   accuracy.
+3. **Independent real-world evaluation** — **BLOCKED BY MISSING DATA**: the
+   locked tuning/test split has no photos; `negatives_fa.csv` is empty; no
+   new real photo was fabricated. The required workflow (schema, tooling,
+   metrics: top-1/3/5 hit rate, accuracy among suggestions, incorrect
+   suggestion rate, correct-UNKNOWN rate, false-suggestion rate on
+   negatives, latency) is implemented in `scripts/evaluate.py` and
+   `scripts/make_split.py` and runs as soon as photos exist. Tuning happens
+   on tuning only; the test split is run once.
 
-| معیار | معنی |
+## 31. Negative dataset
+
+`negatives.csv` (English) / `negatives_fa.csv` (Persian) hold photos of
+medicines NOT in labels.csv; the only correct answer for them is UNKNOWN.
+`evaluate.py` reports `correct_unknown_rate` and `false_suggestion_rate` and
+skips any "negative" whose label is actually registered (with a warning).
+Both files are currently empty — providing negative photos is the highest
+priority data task (H-01).
+
+## 32. Benchmark results
+
+Measured **on the Linux CPU test machine** (Python 3.12.16, paddlepaddle
+3.3.1, paddleocr 3.7.0, 4 threads, 20 runs over test1.jpg, test2.jpg and two
+synthetic images; model already loaded):
+
+| metric | value |
 |---|---|
-| `correct_suggestions` | پیشنهاد درست |
-| `incorrect_suggestions` | پیشنهاد اشتباه |
-| `unknown_results` | UNKNOWN شد |
-| `suggestion_rate` | سهم عکس‌هایی که پیشنهاد گرفتند |
-| `wrong_suggestion_rate` | سهم پیشنهاد اشتباه از کل |
-| `accuracy_on_suggestions` | درستی بین پیشنهادها |
-| `errors` | عکس‌هایی که خطا دادند |
+| average total | 1466.8 ms |
+| median | 1088.0 ms |
+| max | 3340.5 ms |
+| p95 | 3340.5 ms |
+| stage average (ocr) | 1432.0 ms |
+| stage average (matching+ranking) | ~5 ms |
+| under 6 s budget | 100% of runs |
 
-**Top-K (`top_k`)** — مستقل از آستانه: آیا دارو اصلاً بین کاندیداها هست؟ `top1_hit_rate`، `top3_hit_rate`، `top5_hit_rate`. اگر Top-1 پایین ولی Top-3 بالا باشد، نمایش چند گزینه در UI مشکل را کم می‌کند.
+Report: `outputs/performance_report_v2.1.0.json` (includes peak RSS).
+⚠️ These are NOT the final latency numbers: the Windows development machine
+must re-run `scripts/benchmark.py`; do not compare measurements from
+different machines as one environment.
 
-**Negative ها (`negatives`)** — `correct_unknown_rate` و `false_suggestion_rate`. برای اپ دارویی معمولاً پیشنهاد اشتباه بدتر از UNKNOWN است.
+## 33. Security
 
-**برای هر عکس در `results`:** `kind`، `outcome`، `truth_rank`، `top1_label`، `top1_score`، `candidates` (برچسب و امتیاز)، `matched_text`، زمان. چون `top1_score` حتی در UNKNOWN ذخیره می‌شود، منحنی آستانه را می‌توان بدون اجرای دوباره‌ی OCR ساخت.
+- Uploads: extension whitelist (415), byte-size cap (413), header dimension/
+  pixel caps before decode (400), corrupted-file rejection. No upload is
+  ever written to disk.
+- Errors: client-visible 500 messages are generic; internal details go to
+  the server log (L-03). Validation messages never contain server paths.
+- Request log: JSONL, size-rotated, lock-serialized; contains status/scores/
+  timings — never raw OCR dumps or exception internals (L-09).
+- State: confirmation store is in-memory, bounded (500), lock-guarded; no
+  persistence, no dataset mutation from API input (M-06).
+- What is NOT implemented (do not assume it): HTTPS/TLS termination,
+  authentication, rate limiting, audit logging, multi-tenancy. See §34.
 
-### ۱۲.۵ قواعد درست ارزیابی
+## 34. Deployment
 
-- روی مجموعه‌ی tuning آستانه و تنظیمات را تغییر بده، نه روی test.
-- test را فقط یک بار در انتهای کار اجرا کن.
-- بدون Negative ها دقت واقعی اپ دیده نمی‌شود.
-- با ۱ عکس برای هر دارو و عکس‌های تمیز، نتیجه خوش‌بینانه است. عکس گوشی با نور، زاویه و بازتاب متفاوت اضافه کن.
-- قبلاً فقط ۲ عکس ارزیابی شده بود (۲ از ۲ درست)، که **برآورد دقت نیست**. دیتاست فعلی ۱۹۲ ردیف دارد و باید دوباره ارزیابی شود.
+- Process: `uvicorn src.api:app` behind a reverse proxy; single OCR model in
+  one process (scale horizontally by running more processes, not threads —
+  the inference lock serializes OCR within one process).
+- **Required but NOT provided by this repo**: TLS (terminate at the proxy),
+  authentication/authorization on every endpoint, rate limiting, request
+  size limits at the proxy, log shipping with retention, monitoring of
+  `processing_time_ms` and UNKNOWN rates. These are deployment
+  responsibilities and must be in place before any real-world use; they are
+  claimed nowhere as implemented.
+- Memory: single process, CPU-only; peak RSS on the test machine is recorded
+  in the benchmark JSON.
 
-### ۱۲.۶ نتیجه‌ی ارزیابی فعلی
+## 35. Known limitations
 
-> این بخش را بعد از اجرای `evaluate.py` روی دیتاست ۱۹۲تایی پر کن.
+1. Real-world accuracy unmeasured (BLOCKED BY MISSING DATA, §30).
+2. Cross-environment OCR variance is real and measured: the same synthetic
+   image was read correctly during the v2.0.0 evaluation and misread in its
+   first letter (پ→ب) on the v2.1.0 machine. Never transfer expectations
+   between machines without re-running the benchmark and evaluation.
+3. Persian small/curved/foil printing is unreadable (test1's Persian name).
+4. Synonym labels may cross-suggest (ACETAMINOPHEN↔PARACETAMOL) until the
+   M-08 taxonomy review decides canonical spellings; such a suggestion is a
+   different LABEL of the same molecule — visible to the user, counted
+   incorrect by the strict metric.
+5. Prefix gate + high-evidence override is calibrated on 18 stored real OCR
+   replays and 60 synthetic images — not a guarantee for unseen packaging.
+6. `ocr_min_confidence` 0.30 is inherited from v1, untested against
+   independent tuning data (M-07 experiment tooling is ready for when data
+   exists).
+7. Persian digits ۰-۹ sometimes disappear from OCR output; harmless for name
+   matching (digits are not the distinguishing part of these labels).
 
-| معیار | tuning | test |
-|---|---|---|
-| تعداد عکس | | |
-| Top-1 / Top-3 / Top-5 | | |
-| دقت بین پیشنهادها | | |
-| UNKNOWN | | |
-| پیشنهاد اشتباه برای Negative | | |
+## 36. Technical decisions
 
----
+- **Two-gate fuzzy safeguard instead of a Persian-specific threshold** (H-02):
+  the audited false-positive pairs (54.5, 57.1) are far below BOTH the global
+  threshold and the override bar, while genuine single-letter rescues are
+  ≥ 80 — so evidence gates avoid inventing a new arbitrary threshold.
+- **Protected tokens from labels + verified aliases only** (H-03): deriving
+  protection from data (not a hardcoded list) keeps normalization shared and
+  lets proposed aliases never influence matching.
+- **Evidence ranking without alphabetical fallback** (H-04): ties are flagged
+  ambiguous instead of resolved by name.
+- **Threadpool + lock for OCR** (H-05): preserves inference serialization
+  while freeing the event loop; concurrency is tested.
+- **Header peek with Pillow** (M-02): adds one small dependency to prevent
+  decompression bombs before any decode; PIL's own bomb guard is kept as
+  defense-in-depth and converted to a clean 400.
+- **Single ambiguity implementation, config validation, rotated logs** (L-02/05/09):
+  small correctness fixes, no framework introduction.
+- **Arabic v5 recognizer kept** (H-06): its measured latency on the test
+  machine is well within budget; the Windows dev machine may re-decide using
+  `scripts/benchmark.py`.
 
-## 13. عملکرد و سرعت
+## 37. Roadmap
 
-اندازه‌گیری روی ماشین توسعه (`scripts/benchmark.py --runs 5` و `evaluate.py`)، سرور خاموش، لود مدل جدا.
-
-| مرحله | میانگین (ms) |
-|---|---|
-| خواندن عکس | 17 |
-| پیش‌پردازش | 2 |
-| **OCR** | **2746** |
-| نرمال‌سازی (ساخت Query) | 1 |
-| تطبیق دقیق | 0 |
-| تطبیق تقریبی | 0.1 |
-| رتبه‌بندی | 0.1 |
-| **کل (میانگین)** | **2766** |
-| میانه | 2739 |
-| بیشترین (۶ اجرا) | 3597 |
-| لود مدل و دیتاست | ۳ تا ۱۲ ثانیه (یک بار) |
-
-- `test1.jpg` حدود ۲ ثانیه و `test2.jpg` (متراکم، ۱۲ ناحیه) حدود ۳.۵ ثانیه.
-- از طریق API کندترین اجرا ۴.۲۸ ثانیه بود. هدف ۶ ثانیه رعایت شد.
-- OCR حدود ۹۹٪ زمان را مصرف می‌کند، پس فقط OCR بهینه شد.
-
-### آنچه بهینه‌سازی را ممکن کرد
-- ۴ ترد به‌جای همه‌ی هسته‌ها
-- سقف صریح تشخیص ۹۶۰ پیکسل
-- یک بار لود مدل و یک فراخوانی OCR برای هر عکس
-- batch اندازه‌ی ۱۶
-
-### آزمایش‌های ردشده (کاهش خوانایی نام دارو)
-- تشخیص روی ۸۰۰ یا ۷۳۶ پیکسل: در `test1.jpg` نام دارو کلاً گم شد (۱ ناحیه به‌جای ۸)
-- `text_det_box_thresh` برابر ۰.۷۰ یا ۰.۷۵: ناحیه‌ی `cillin` گم شد و نتیجه UNKNOWN می‌شد
-- `PP-OCRv4_mobile_det`: سریع‌تر ولی نام زیر آستانه
-- oneDNN: کرش (`ConvertPirAttribute2RuntimeAttribute not supported`)
-- batch برابر ۳۲ و عکس کوچک‌تر از ۹۶۰: بی‌فایده یا کاهش خوانایی
-
----
-
-## 14. تست‌ها
-
-```powershell
-python -m pytest tests -q
-# 44 passed
-```
-
-| فایل | تعداد | چه چیزی را می‌سنجد |
-|---|---|---|
-| `test_api.py` | 10 | health، قرارداد خروجی، UNKNOWN، کدهای ۴۱۵/۴۰۰/۴۱۳/۴۰۴، تأیید، رد و ورود دستی، نام دستی خالی |
-| `test_dataset_loader.py` | 5 | یکتاسازی، نرمال‌سازی، ردیف خالی، فایل ناموجود، هدر اشتباه، عکس گمشده |
-| `test_matching.py` | 14 | تطبیق دقیق و تقریبی، اصلاح OCR، ترجیح داروی درست، نام شکسته روی دو خط، عدم چسباندن نواحی نامرتبط، آستانه، ابهام، رتبه‌بندی، کاندیدای تکراری |
-| `test_normalizer.py` | 9 | حروف بزرگ، علائم، کلید فشرده، اصلاح OCR (و دست‌نخوردن `B12`/`500`/`MG`)، حذف نویز |
-| `test_pipeline.py` | 6 | قرارداد کامل خروجی، UNKNOWN، خروجی خالی OCR، عکس خراب یا کوچک، debug |
-
-تست‌ها از یک `StubExtractor` استفاده می‌کنند؛ یعنی OCR واقعی اجرا نمی‌شود و فقط منطق تطبیق، تصمیم و API سنجیده می‌شود. کیفیت OCR را `evaluate.py` می‌سنجد.
-
----
-
-## 15. راهنمای اپ‌سازها و Deploy
-
-### رفتار UI پیشنهادی
-
-| حالت | نمایش |
-|---|---|
-| `SUGGESTED` | «آیا این دارو **X** است؟» با دکمه‌های بله/خیر و نمایش `detected_texts` |
-| `SUGGESTED` + `ambiguous=true` | گزینه‌ی اول + `alternatives` برای انتخاب |
-| `UNKNOWN` | «شناسایی نشد» + متن‌های خوانده‌شده + فیلد ورود دستی |
-| خطای ۴۰۰ / ۴۱۵ / ۴۱۳ | پیام مناسب و درخواست عکس جدید |
-| خطای ۴۰۴ در confirm | دوباره recognize کن یا نام را مستقیم نگه دار |
-
-همیشه بنویسید: «این فقط یک **پیشنهاد** است. لطفاً با روی جعبه مطابقت دهید.»
-
-راهنمای عکس‌گرفتن برای کاربر: نزدیک، صاف، نور خوب، بدون بازتاب، اسم دارو کامل در کادر.
-
-### نکات Deploy
-
-- **دسترسی شبکه:** پیش‌فرض `127.0.0.1` است و فقط خود همان کامپیوتر دسترسی دارد. برای شبکه `--host 0.0.0.0`.
-- **احراز هویت ندارد.** قبل از انتشار: HTTPS، API key (مثلاً هدر `X-API-Key`) و rate limit اضافه شود. اگر کلید داخل اپ باشد قابل استخراج است؛ اگر اپ لاگین دارد توکن کاربر را چک کنید.
-- **درخواست‌ها نوبتی‌اند** (قفل inference). هر کدام ۲ تا ۴ ثانیه؛ برای هم‌زمانی بالا به صف یا چند نمونه‌ی سرور نیاز است.
-- **تأییدیه‌ها در RAM اند.** با ری‌استارت یا با چند worker، `request_id` ممکن است ۴۰۴ شود. اپ باید تحمل کند یا تأیید نهایی را سمت اپ نگه دارد.
-- **سرور باید همیشه روشن بماند** (لود مدل ۳ تا ۱۲ ثانیه). پلتفرم‌های serverless که با هر درخواست بالا می‌آیند مناسب نیستند.
-- **RAM:** هر worker یک کپی کامل از مدل دارد؛ با ۱ worker شروع کنید و مصرف را اندازه بگیرید.
-- **اولین درخواست بعد از استارت** کمی کندتر است (warm-up در API وجود ندارد).
-- **سیستم‌عامل:** همه‌چیز روی Windows و Python 3.13 تست شده؛ قبل از deploy روی لینوکس دوباره تست شود.
-
----
-
-## 16. عیب‌یابی
-
-| مشکل | علت و راه‌حل |
-|---|---|
-| `Annotation file not found` | `labels.csv` در `dataset/annotations/` نیست |
-| `missing required column(s)` | هدر باید دقیقاً `image_name,medicine_label` باشد |
-| هشدار `lang and ocr_version will be ignored` | بی‌خطر است (نام مدل‌ها صریح داده شده) |
-| هشدار `OMP_NUM_THREADS set to 4` | عمدی است (`ocr_num_threads`) |
-| کرش با `ConvertPirAttribute2RuntimeAttribute` | `ocr_use_mkldnn` را `False` نگه دار |
-| لود اول خیلی طولانی | دانلود مدل‌ها؛ بار بعد از کش خوانده می‌شود |
-| `/` و `/docs` ۴۰۴ می‌دهند | درست است؛ رابط وب عمداً وجود ندارد |
-| `curl` در PowerShell کار نمی‌کند | `curl.exe` بنویس |
-| پنجره‌ی انتخاب فایل در demo باز نمی‌شود | مسیر را دستی paste کن |
-| نتیجه UNKNOWN برای دارویی که در لیست هست | با `ocr_check.py` ببین OCR متن را خوانده یا نه؛ اگر نخوانده مشکل از OCR/عکس است، اگر خوانده مشکل از تطبیق یا آستانه |
-| اسم دارو در عکس گم می‌شود | اندازه‌ی عکس را کم نکن؛ عکس نزدیک‌تر و واضح‌تر بگیر |
-
----
-
-## 17. محدودیت‌ها و نکات مسئولیتی
-
-- فقط OCR **انگلیسی**؛ متن فارسی خوانده نمی‌شود.
-- فقط متن مهم است؛ رنگ، شکل و ظاهر قرص استفاده نمی‌شود.
-- نام‌ها فقط از `labels.csv` می‌آیند؛ پایگاه دارویی خارجی وجود ندارد. دارویی که در لیست نیست یا UNKNOWN می‌شود یا ممکن است با نام شبیه اشتباه تطبیق بخورد.
-- امتیاز، **شباهت متنی** است نه احتمال درستی.
-- عکس بد (تار، تاریک، بازتاب، کج) یا دیتاست کوچک ← UNKNOWN یا پیشنهاد اشتباه.
-- نام‌های دستی ذخیره نمی‌شوند و دیتاست خودکار به‌روز نمی‌شود. به‌روزرسانی دیتاست نیاز به فرایند اعتبارسنجی جدا دارد.
-- هیچ‌وقت نتیجه را بدون تأیید کاربر استفاده نکنید.
-- این سیستم **توصیه‌ی پزشکی نمی‌دهد**؛ بر پایه‌ی خروجی آن نباید دوز، تداخل دارویی یا توصیه‌ی درمانی نمایش داده شود.
-- زمان لود مدل عمداً از زمان هر عکس جدا گزارش می‌شود.
-
----
-
-## 18. مسیر بهبود
-
-| اولویت | مورد |
-|---|---|
-| بالا | اجرای ارزیابی روی ۱۹۲ ردیف، جمع‌آوری Negative ها و عکس‌های واقعی گوشی در شرایط مختلف |
-| متوسط | تحلیل خطا (ذخیره‌ی `detected_texts` برای عکس‌های اشتباه و تفکیک مشکل OCR از تطبیق) |
-| متوسط | منحنی آستانه روی tuning (آستانه‌های ۵۰ تا ۹۰) |
-| متوسط | API key، HTTPS و rate limit |
-| پایین | warm-up مدل در startup |
-| پایین | ذخیره‌ی تأییدیه‌ها در SQLite یا Redis |
-| پایین | مدل recognition دقیق‌تر (`PP-OCRv5_mobile_rec`) در صورت نیاز به دقت بیشتر |
-| آینده | پشتیبانی از متن فارسی، افزایش دیتاست |
+1. **Data**: collect real photos for the 192 labels + negative set (H-01);
+   fill labels_fa/negatives_fa; freeze the tuning split; run tuning there;
+   run the test split once.
+2. **Verify proposed aliases** against real Persian photos; promote into the
+   VERIFIED list (M-03 guard supports the workflow).
+3. **Human decision on the synonym taxonomy** (M-08): canonical spellings +
+   verified alias bridges.
+4. **Re-benchmark on the Windows dev machine**; if the 6 s budget is exceeded
+   with the Arabic model, evaluate the documented two-engine fallback.
+5. **Confidence-aware decision tuning** once tuning data exists (M-07
+   tooling ready; production default unchanged until then).
+6. **Deployment hardening**: TLS, authentication, rate limiting (§34).
+7. Consider Persian strength-token normalization review after real-world
+   alias feedback (e.g. ویتامین ب 12 spellings).
