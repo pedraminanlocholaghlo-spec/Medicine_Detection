@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
 
 # Characters that OCR commonly confuses inside alphabetic words.
 _OCR_CONFUSIONS = {"0": "O", "1": "I", "5": "S", "8": "B"}
@@ -32,7 +31,6 @@ _OCR_CONFUSIONS = {"0": "O", "1": "I", "5": "S", "8": "B"}
 # as Persian Kaf ک (U+06A9) and Persian Yeh ی (U+06CC).
 _KEEP = "A-Z0-9\u0621-\u063F\u0641-\u064A\u066E-\u06D5"
 _NON_KEEP = re.compile(f"[^{_KEEP}]+")
-_NON_ALNUM = re.compile(f"[^{_KEEP}]+")
 
 # Arabic diacritics (harakat, Quranic marks), plus ZWJ and tatweel.
 _ARABIC_MARKS = re.compile("[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200D]")
@@ -50,6 +48,9 @@ _UNIFY = str.maketrans({
 
 # Persian (U+06F0..U+06F9) and Arabic-Indic (U+0660..U+0669) digits -> ASCII.
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹" "٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+# Arabic decimal/thousands separators -> ASCII (used only by fold_arabic_script).
+_NUM_SEP = str.maketrans({"\u066B": ".", "\u066C": ","})
 
 # Arabic-script letter, used for script detection and RTL ordering.
 _RTL_LETTER = re.compile("[\u0620-\u064A\u066E-\u06D5\u06FA-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
@@ -74,6 +75,19 @@ def detect_script(text: str) -> str:
     return "other"
 
 
+def fold_arabic_script(text: str) -> str:
+    """Unify script variants and digits but KEEP punctuation (. , / %).
+
+    normalize_text() turns punctuation into spaces, which would destroy
+    decimal points ("0.5 MG" -> "0 5 MG"). Strength extraction therefore
+    works on this folded form of the RAW OCR text instead (v2.2.0).
+    """
+    value = unicodedata.normalize("NFKC", text or "").upper()
+    value = value.replace("\u200C", " ")
+    value = _ARABIC_MARKS.sub("", value)
+    return value.translate(_UNIFY).translate(_DIGITS).translate(_NUM_SEP)
+
+
 def normalize_text(text: str) -> str:
     """Uppercase, NFKC-normalize, strip punctuation and collapse whitespace.
 
@@ -94,7 +108,7 @@ def normalize_text(text: str) -> str:
 
 def compact_key(text: str) -> str:
     """Comparison key: letters and digits only (spaces/ZWNJ removed)."""
-    return _NON_ALNUM.sub("", normalize_text(text))
+    return _NON_KEEP.sub("", normalize_text(text))
 
 
 def is_meaningful_token(token: str) -> bool:
@@ -147,15 +161,3 @@ def ocr_corrected(token: str) -> str:
 
 def corrected_tokens(tokens: list[str]) -> list[str]:
     return [ocr_corrected(token) for token in tokens]
-
-
-@dataclass(frozen=True)
-class NormalizedText:
-    original: str
-    normalized: str
-    key: str
-
-    @classmethod
-    def from_raw(cls, raw: str) -> "NormalizedText":
-        normalized = normalize_text(raw)
-        return cls(original=raw, normalized=normalized, key=compact_key(normalized))

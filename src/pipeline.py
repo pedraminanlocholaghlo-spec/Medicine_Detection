@@ -1,59 +1,67 @@
-"""End-to-end recognition pipeline: image -> OCR -> match -> decision."""
+"""End-to-end recognition pipeline: image -> OCR -> match -> decision.
+
+The OCR side (image validation, preprocessing, PaddleOCR extraction, region
+handling) is unchanged. The database side is simplified to ONE file with THREE
+columns (dataset/annotations/medicines.csv: name_en, name_fa, dose), and the
+matching engine compares the OCR text against those three fields only.
+
+`recognize()` returns the medicine information and nothing else:
+
+    {"status": "MATCHED"|"AMBIGUOUS"|"UNKNOWN",
+     "name_en": ..., "name_fa": ..., "dose": ...}
+
+Diagnostics (raw OCR text, stage timings, dose evidence, database warnings)
+are excluded by default; pass include_debug=True to attach them under
+"debug" (CLI --debug flag) without ever changing the medicine fields.
+"""
 from __future__ import annotations
 
 import time
 from pathlib import Path
 
 from config import Config
-from src.database.dataset_loader import Dataset, DatasetLoader
+from src.database.medicine_store import MedicineStore
 from src.decision.decision_engine import decide
 from src.evaluation.performance import StageTimer
-from src.matching.candidate_ranker import rank_candidates
-from src.matching.matcher import Matcher
+from src.matching.medicine_matcher import MedicineMatcher
 from src.ocr.text_extractor import PaddleOCRExtractor
 from src.preprocessing import image_processor as ip
 
 
 class MedicineRecognizer:
-    """Holds the OCR model and dataset for the lifetime of the process."""
+    """Holds the OCR model and the medicine store for the lifetime of the process."""
 
-    def __init__(self, config: Config | None = None, extractor=None, dataset: Dataset | None = None):
+    def __init__(self, config: Config | None = None, extractor=None, store: MedicineStore | None = None):
         self.config = config or Config()
         self.extractor = extractor or PaddleOCRExtractor(
             language=self.config.ocr_language,
             min_confidence=self.config.ocr_min_confidence,
             config=self.config,
         )
-        self._dataset = dataset
-        self._aliases = None
-        self._matcher: Matcher | None = None
+        self._store = store
+        self._matcher: MedicineMatcher | None = None
         self.model_load_ms: float | None = None
 
     # ---------------------------------------------------------------- setup
     def load(self) -> "MedicineRecognizer":
         started = time.perf_counter()
-        if self._dataset is None:
-            self._dataset = DatasetLoader.from_config(self.config).load()
-        # M-01: aliases must be taken from the dataset in BOTH paths. When a
-        # Dataset is injected, its verified aliases were previously ignored
-        # (self._aliases stayed None), so Persian alias matching silently
-        # only worked with config-loaded datasets.
-        self._aliases = self._dataset.aliases or ()
+        if self._store is None:
+            self._store = MedicineStore.load(self.config.medicines_path)
         if hasattr(self.extractor, "load"):
             self.extractor.load()
             self.model_load_ms = getattr(self.extractor, "model_load_ms", None)
-        self._matcher = Matcher(self._dataset.labels, self.config, aliases=self._aliases)
+        self._matcher = MedicineMatcher(self._store, self.config)
         self.dataset_load_ms = (time.perf_counter() - started) * 1000
         return self
 
     @property
-    def dataset(self) -> Dataset:
-        if self._dataset is None:
+    def store(self) -> MedicineStore:
+        if self._store is None:
             self.load()
-        return self._dataset
+        return self._store
 
     @property
-    def matcher(self) -> Matcher:
+    def matcher(self) -> MedicineMatcher:
         if self._matcher is None:
             self.load()
         return self._matcher
@@ -74,31 +82,32 @@ class MedicineRecognizer:
             regions = self.extractor.extract(processed)
 
         outcome = self.matcher.match(regions)
-        timer.add("normalization", outcome.timings_ms.get("normalization", 0.0))
-        timer.add("exact_matching", outcome.timings_ms.get("exact_matching", 0.0))
-        timer.add("fuzzy_matching", outcome.timings_ms.get("fuzzy_matching", 0.0))
+        for stage in ("normalization", "exact_matching", "fuzzy_matching", "dose_extraction"):
+            timer.add(stage, outcome.timings_ms.get(stage, 0.0))
 
-        with timer.stage("ranking"):
-            ranked = rank_candidates(outcome.matches, self.config)
+        with timer.stage("decision"):
+            decision = decide(outcome)
 
-        detected_texts = [region.text for region in regions]
-        decision = decide(ranked, detected_texts, self.config.match_threshold, config=self.config)
         result = decision.to_dict()
-        timings = timer.snapshot()
-        result["processing_time_ms"] = timings["total"]
-        result["timings_ms"] = timings
-        result["detected_regions"] = [region.to_dict() for region in regions]
-        # Additive, cheap script summary ("latin"/"persian"/"mixed"/"other").
-        result["detected_scripts"] = sorted({region.script for region in regions})
-        result["ocr_model_load_ms"] = round(self.model_load_ms, 1) if self.model_load_ms else None
-        result["queries_matched"] = outcome.queries
-        result["labels_in_dataset"] = len(self.dataset)
-
         if include_debug:
-            result["preprocess_ops"] = applied_ops
-            result["raw_ocr"] = [region.to_dict() for region in regions]
-            raw = getattr(self.extractor, "last_raw_output", None)
-            result["raw_ocr_engine_output"] = raw
+            result["debug"] = {
+                "detected_regions": [region.to_dict() for region in regions],
+                "detected_scripts": sorted({region.script for region in regions}),
+                "queries": outcome.queries,
+                "dose_evidence": None if outcome.dose is None
+                else {"value": str(outcome.dose.value), "unit": outcome.dose.unit, "raw": outcome.dose.raw},
+                "dose_unreliable": outcome.dose_unreliable,
+                "name_matches": [
+                    {"name_en": match.medicine.name_en, "method": match.method,
+                     "score": round(match.score, 1), "language": match.language}
+                    for match in outcome.matches
+                ],
+                "database_warnings": list(self.store.warnings),
+                "medicines_in_database": len(self.store),
+                "preprocess_ops": applied_ops,
+                "timings_ms": timer.snapshot(),
+                "ocr_model_load_ms": round(self.model_load_ms, 1) if self.model_load_ms else None,
+            }
         return result
 
     def _read_image(self, image):

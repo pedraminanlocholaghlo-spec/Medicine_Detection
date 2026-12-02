@@ -3,7 +3,6 @@
 Oversized-dimension files are crafted by patching the PNG IHDR header, so the
 tests prove the header is rejected BEFORE any full decode (no huge allocation).
 """
-import io
 import struct
 import zlib
 
@@ -124,23 +123,36 @@ def test_pixel_count_limit_rejects_dimension_ok_image():
         ip.validate_dimensions(width, height, cfg)
 
 
-def test_oversized_upload_via_recognizer_rejected(monkeypatch):
-    """End-to-end: pipeline rejects the header-only oversized file."""
-    from src.database.dataset_loader import Dataset, MedicineLabel
+def test_oversized_upload_via_recognizer_rejected():
+    """End-to-end: pipeline rejects the header-only oversized file.
+
+    The stub overrides load() so NO Paddle engine is ever built (this stays a
+    unit test: no OCR package or model download is required). The point of the
+    test is the rejection ORDER: validate_dimensions must run before OCR.
+    """
+    from src.database.medicine_store import Medicine, MedicineStore
     from src.pipeline import MedicineRecognizer
     from src.ocr.text_extractor import PaddleOCRExtractor
-    from src.text_processing.normalizer import compact_key
+    from src.text_processing.normalizer import compact_key, normalize_text
 
     class NoOcr(PaddleOCRExtractor):
-        loaded = False
+        def load(self):
+            self.model_load_ms = 1.0  # never builds an engine; loaded stays False
+            return self
+
         def extract(self, image):  # never reached: image is rejected first
             raise AssertionError("OCR must not run on an oversized image")
 
-    recognizer = MedicineRecognizer(
-        make_config(),
-        extractor=NoOcr(),
-        dataset=Dataset(labels=[MedicineLabel("AMOXICILLIN", compact_key("AMOXICILLIN"))]),
-    ).load()
+    store = MedicineStore(
+        medicines=[Medicine(
+            name_en="AMOXICILLIN", name_fa=None, dose=None,
+            norm_en=normalize_text("AMOXICILLIN"), norm_fa=None,
+            key_en=compact_key("AMOXICILLIN"), key_fa=None,
+            dose_value=None, dose_unit=None,
+        )],
+        warnings=[], path="memory",
+    )
+    recognizer = MedicineRecognizer(make_config(), extractor=NoOcr(), store=store).load()
     with pytest.raises(ValueError, match="exceed the maximum"):
         recognizer.recognize(patched_png(12000, 100))
 

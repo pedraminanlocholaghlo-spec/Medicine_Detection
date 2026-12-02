@@ -3,13 +3,25 @@
 These exercise _parse_result directly with synthetic page dicts - no Paddle
 model is loaded (the extractor only imports paddleocr inside _build_engine).
 """
-import numpy as np
+import sys
 
-from src.ocr.text_extractor import PaddleOCRExtractor
+import numpy as np
+import pytest
+
+from src.ocr.text_extractor import OcrEngineError, PaddleOCRExtractor
 
 
 def make_extractor(min_confidence=0.30):
     return PaddleOCRExtractor(language="en", min_confidence=min_confidence)
+
+
+def test_missing_engine_package_raises_actionable_error(monkeypatch):
+    """A missing/broken paddleocr import surfaces as OcrEngineError with the
+    install hint - never as a bare ModuleNotFoundError traceback."""
+    monkeypatch.setitem(sys.modules, "paddleocr", None)  # forces ImportError
+    extractor = make_extractor()
+    with pytest.raises(OcrEngineError, match="paddleocr"):
+        extractor.load()
 
 
 def test_numpy_fields_parse_like_lists():

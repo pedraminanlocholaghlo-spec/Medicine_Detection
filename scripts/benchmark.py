@@ -53,15 +53,15 @@ def main() -> int:
         recognizer.recognize(image)  # warm-up, not measured
         runs = []
         for _ in range(args.runs):
-            result = recognizer.recognize(image)
-            total = result["processing_time_ms"]
+            result = recognizer.recognize(image, include_debug=True)
+            total = result["debug"]["timings_ms"]["total"]
             runs.append(total)
             performance.add(total)
             for stage in STAGES:
-                stage_values[stage].append(result["timings_ms"].get(stage, 0.0))
+                stage_values[stage].append(result["debug"]["timings_ms"].get(stage, 0.0))
             print(
                 f"{image.name}: {total:.0f} ms  status={result['status']} "
-                f"suggestion={result['suggested_medicine']} score={result['match_score']}"
+                f"name_en={result['name_en']}"
             )
         per_image.append(
             {"image": image.name, "runs_ms": [round(v, 1) for v in runs],

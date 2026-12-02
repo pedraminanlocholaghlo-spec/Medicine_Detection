@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import csv
 import random
-import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont

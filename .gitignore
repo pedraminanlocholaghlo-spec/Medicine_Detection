@@ -19,9 +19,8 @@ env/
 .vscode/
 .DS_Store
 
-# Runtime logs
-*.log
-*.log.*
+# Local runtime state (request logs, benchmark reports, saved OCR raw output)
+outputs/
 *.log.tmp
 
 # Environment variables and secrets
@@ -33,3 +32,7 @@ env/
 *.pem
 *.key
 secrets/
+
+# Runtime logs
+*.log
+*.log.*

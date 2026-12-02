@@ -1,8 +1,12 @@
-"""PaddleOCR text detection + recognition (English only).
+"""PaddleOCR text detection + recognition (English + Persian/Arabic script).
 
 The engine is created once per process and reused for every image. The raw
 engine output for the last call is retained on `last_raw_output` for debugging
 and evaluation; nothing is discarded before matching.
+
+Which models run is a configuration decision (`Config.ocr_det_model` /
+`Config.ocr_rec_model`); the default recognizer covers Arabic script
+(Persian/Urdu/Arabic) and English with one model.
 """
 from __future__ import annotations
 
@@ -12,6 +16,10 @@ import time
 from src.ocr.text_detector import TextRegion, polygon_to_box, reading_order
 
 logger = logging.getLogger(__name__)
+
+
+class OcrEngineError(RuntimeError):
+    """Raised when the OCR engine package cannot be imported (not installed)."""
 
 
 class PaddleOCRExtractor:
@@ -32,7 +40,14 @@ class PaddleOCRExtractor:
 
             os.environ.setdefault("OMP_NUM_THREADS", str(threads))
 
-        from paddleocr import PaddleOCR
+        try:
+            from paddleocr import PaddleOCR
+        except ImportError as error:
+            raise OcrEngineError(
+                "The OCR engine is not available: paddleocr could not be imported. "
+                "Install the pinned CPU wheels from requirements.txt "
+                "(pip install paddlepaddle==3.3.1 paddleocr==3.7.0)."
+            ) from error
 
         kwargs = dict(
             lang=self.language,

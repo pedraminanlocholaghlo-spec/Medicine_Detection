@@ -63,8 +63,11 @@ def _persian_ignored_tokens() -> frozenset:
 class Config:
     # ---------- paths ----------
     root: Path = ROOT
-    labels_path: Path = ROOT / "dataset" / "annotations" / "labels.csv"
-    aliases_path: Path = ROOT / "dataset" / "annotations" / "aliases.csv"
+    # THE medicine database (one CSV file, three columns: name_en, name_fa,
+    # dose). The legacy files (labels.csv, aliases.csv, aliases_proposed.csv,
+    # medicine_catalog.csv) stay in the repository as backup data only and are
+    # never read by the application (enforced by tests/test_legacy_db_isolation.py).
+    medicines_path: Path = ROOT / "dataset" / "annotations" / "medicines.csv"
     images_dir: Path = ROOT / "dataset" / "images"
     outputs_dir: Path = ROOT / "outputs"
 
@@ -103,13 +106,13 @@ class Config:
     ocr_num_threads: int = 4
     ocr_use_mkldnn: bool = False  # oneDNN crashes on this Paddle build
 
-    # ---------- matching ----------
+    # ---------- matching (three CSV fields only) ----------
     match_threshold: float = 60.0
     fuzzy_scorer: str = "ratio"  # RapidFuzz fuzz.ratio (0..100)
     fuzzy_candidate_cutoff: float = 50.0
     min_query_length: int = 3
     min_fuzzy_query_length: int = 4
-    # Persian-specific floor for FUZZY matching. Persian labels are short
+    # Persian-specific floor for FUZZY matching. Persian names are short
     # ("آسپرین" -> 6 chars) and packaging words are 3-5 chars, so keys shorter
     # than this only ever match EXACTLY. Global min_fuzzy_query_length is kept
     # unchanged for Latin. Measured false-positive risk is analyzed in the
@@ -133,19 +136,21 @@ class Config:
     # rejected (MELATONIN/METRONIDAZOLE 54.5, kapsul/kaptopril 57.1 < 80) and
     # measured single-letter rescues pass (bropranolol 90.9 >= 80).
     fuzzy_prefix_override_score: float = 80.0
+    # Dose evidence: OCR regions below this confidence give no dose evidence,
+    # and dosing-instruction regions ("take 2 tablets...") are always excluded
+    # (package dose != prescribed dose). No mismatch penalty exists: an
+    # explicitly conflicting dose REJECTS a row outright (decision engine).
+    dose_min_confidence: float = 0.50
     top_k_per_query: int = 5
-    max_candidates: int = 5
     max_queries: int = 300
     combine_adjacent: bool = True
-    # Two candidates closer than this score are reported as ambiguous.
-    ambiguity_margin: float = 5.0
     ignored_tokens: frozenset = field(default_factory=_ignored_tokens)
     persian_ignored_tokens: frozenset = field(default_factory=_persian_ignored_tokens)
 
     # ---------- service ----------
     log_requests: bool = True
     service_title: str = "Medicine Name Recognition"
-    service_version: str = "2.1.0"
+    service_version: str = "3.0.0"
     # L-09: request logs are rotated instead of growing without bound.
     log_max_mb: float = 5.0
     log_backups: int = 1
@@ -158,15 +163,14 @@ class Config:
         checks = (
             (0.0 <= self.match_threshold <= 100.0, "match_threshold must be within 0..100"),
             (0.0 <= self.fuzzy_candidate_cutoff <= 100.0, "fuzzy_candidate_cutoff must be within 0..100"),
-            (self.ambiguity_margin >= 0.0, "ambiguity_margin must be >= 0"),
             (self.min_query_length >= 1, "min_query_length must be >= 1"),
             (self.min_fuzzy_query_length >= 0, "min_fuzzy_query_length must be >= 0"),
             (self.min_fuzzy_query_length_fa >= 0, "min_fuzzy_query_length_fa must be >= 0"),
             (self.fuzzy_min_common_prefix >= 0, "fuzzy_min_common_prefix must be >= 0"),
             (self.fuzzy_min_common_prefix_fa >= 0, "fuzzy_min_common_prefix_fa must be >= 0"),
             (0.0 <= self.fuzzy_prefix_override_score <= 100.0, "fuzzy_prefix_override_score must be within 0..100"),
+            (0.0 <= self.dose_min_confidence <= 1.0, "dose_min_confidence must be within 0..1"),
             (self.top_k_per_query >= 1, "top_k_per_query must be >= 1"),
-            (self.max_candidates >= 1, "max_candidates must be >= 1"),
             (self.max_queries >= 1, "max_queries must be >= 1"),
             (self.max_upload_mb > 0, "max_upload_mb must be > 0"),
             (self.min_image_side >= 32, "min_image_side must be >= 32"),

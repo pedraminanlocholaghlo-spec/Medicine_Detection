@@ -7,6 +7,269 @@ entries keep their original language.
 
 ---
 
+## [3.0.0] - 2026-12-01 - SIMPLIFIED: one CSV, three columns, one matching engine
+
+Breaking architectural simplification requested by the owner. **ONE CSV file.
+THREE columns. ONE OCR pipeline. ONE matching engine.** No thresholds moved
+without intent (the fuzzy threshold/safeguard set is kept verbatim); the
+database layer and the output contract changed deliberately.
+
+### Added
+
+- **`dataset/annotations/medicines.csv`** — THE medicine database: exactly the
+  three columns `name_en,name_fa,dose`; one row per medicine entry with one
+  dose; same medicine may repeat with different doses. Migrated from the legacy
+  annotations by `scripts/migrate_medicines_csv.py`: 192 canonical English
+  names, 2 verified Persian names (AMOXICILLIN, METRONIDAZOLE), 0 doses (no
+  verified strength data existed — nothing invented). UTF-8 with BOM.
+- **`src/database/medicine_store.py`** — read-only loader for medicines.csv.
+  Header must be exactly the three columns; empty `name_en` is fatal; exact
+  duplicate rows collapse with a warning; unparseable doses are kept as written
+  but treated as unregistered (never guessed). Also derives the protected
+  name-fragment tokens from the CSV names only.
+- **`src/matching/medicine_matcher.py`** — the ONE matching engine. Exact
+  whole-word name matching against `name_en` OR `name_fa` within one OCR region
+  or across directly adjacent regions (distant regions never concatenate);
+  RapidFuzz fuzzy fallback only when exact finds nothing, with the audited
+  safeguards unchanged (prefix floors per script, strong-similarity override,
+  controlled 0→O correction variant, match_threshold); dose evidence parsed
+  with the shared strength utilities (dosing-instruction and low-confidence
+  regions excluded; several distinct doses on one page = unreliable, never
+  guessed).
+- **`tests/test_legacy_db_isolation.py`** — proves the legacy CSVs are never
+  read: AST-based static scan (string literals in code, docstrings exempt) plus
+  runtime runs against poisoned decoy files, a config-shape check and a
+  "database is followed exclusively" test.
+
+### Changed
+
+- `src/pipeline.py`, `src/decision/decision_engine.py`, `src/api.py`,
+  `main.py`, `scripts/demo.py` — every interface returns ONLY
+  `{"status", "name_en", "name_fa", "dose"}` with status
+  `MATCHED` / `AMBIGUOUS` / `UNKNOWN`. AMBIGUOUS never selects a row; a
+  registered dose that explicitly conflicts with the package rejects the row
+  (UNKNOWN); a row without a registered dose never conflicts. CLI `--debug` and
+  demo add diagnostics under `debug` without touching the medicine fields.
+- `config.py` — one database path (`medicines_path`); `labels_path`,
+  `aliases_path`, `catalog_path`, `ambiguity_margin`, `max_candidates`,
+  `strength_enabled`, `strength_mismatch_penalty` removed;
+  `strength_min_confidence` renamed to `dose_min_confidence`;
+  `service_version` → 3.0.0. OCR, image-validation and fuzzy-safeguard values
+  unchanged.
+- `README.md` — rewritten for the simplified architecture only.
+- Tests re-targeted to the new architecture: the 15 required categories are
+  covered by `test_medicine_store.py`, `test_medicine_matcher.py`,
+  `test_pipeline.py`, `test_api.py`, `test_cli.py`,
+  `test_legacy_db_isolation.py`; normalization/strength/OCR/image suites kept
+  unchanged. Suite: 139 tests.
+
+### Removed
+
+- Runtime database dependencies on `labels.csv`, `aliases.csv`,
+  `aliases_proposed.csv`, `medicine_catalog.csv` (the files remain as backup
+  data; nothing reads them — enforced by tests).
+- `src/database/dataset_loader.py`, `src/matching/matcher.py`,
+  `src/matching/candidate_ranker.py`, `src/matching/strength_matcher.py`,
+  `src/decision/confirmation.py` and the confirmation workflow
+  (`/api/confirm`, `/api/manual-input`, request registry) — replaced by the
+  simple matcher/decision pair.
+- Legacy-only tooling: `scripts/generate_catalog.py`,
+  `scripts/validate_dataset.py`, `scripts/evaluate.py`,
+  `scripts/evaluate_synthetic_fa.py`, `scripts/experiment_confidence.py`,
+  `scripts/report_synonyms.py`, `scripts/make_alias_files.py`,
+  `scripts/make_split.py`, and their obsolete test files (preserved in git
+  history).
+
+---
+
+## [2.3.0] - 2026-12-01 - Bilingual medicine catalog (EN/FA) shipped end-to-end
+
+The bilingual product catalog is now a **shipped data file** and every user-facing
+surface displays and matches Persian names from it. All changes are backward
+compatible: no threshold moved, every legacy response field is unchanged. The
+API already returns the bilingual medicine metadata; to actually show both
+languages the Nabz app must render `medicine.display_name` — the mobile
+application itself lives outside this repository (README §8 documents the
+contract).
+
+### Added
+
+- **`dataset/annotations/medicine_catalog.csv` (192 rows)** — generated from the
+  actual unique `labels.csv` labels by the new `scripts/generate_catalog.py`
+  (never hand-typed). Schema: `medicine_label,medicine_id,name_en,name_fa,
+  strength_value,strength_unit,dosage_form`. `name_en` is pre-filled from the
+  canonical label; `name_fa` contains ONLY the two verified Persian names
+  (AMOXICILLIN → آموکسی سیلین, METRONIDAZOLE → مترونیدازول); the 190 unverified
+  Persian fields ship EMPTY for the owner to complete — nothing is invented.
+  Written as UTF-8 with BOM so Excel renders Persian correctly (loader reads
+  `utf-8-sig`). `medicine_id` / strengths / dosage forms stay empty: no reliable
+  source exists in the repository.
+- **`scripts/generate_catalog.py`** — regenerate/merge/validate the catalog.
+  Refuses to overwrite an existing catalog (it is user data); `--merge` appends
+  missing labels while keeping every owner edit; `--validate` runs the full
+  contract check (all canonical labels present, no duplicates, no unknown rows,
+  verified names correct) through the REAL `DatasetLoader` path.
+- **`scripts/validate_dataset.py --strict`** — fails (exit 3) unless the catalog
+  covers every canonical label with no unknown rows and no loader warnings;
+  now also reports how many catalog rows have a Persian name.
+- **Bilingual display everywhere** — `Candidate.medicine_block()` /
+  `display_name()` render `AMOXICILLIN (آموکسی سیلین)`, English-only while
+  `name_fa` is empty, never `None`/`null`/`( )`. The CLI demo shows the bilingual
+  name in the suggestion, the alternatives line, the closest-labels line, the
+  confirmation prompt (`Is it AMOXICILLIN (آموکسی سیلین)? [y/n/Enter=skip]:`)
+  and the answer (`CONFIRMED -> AMOXICILLIN (آموکسی سیلین)`). The demo no longer
+  crashes on an unresolved strength (it prints the selection requirement instead).
+- **Tests** — `tests/test_bilingual_catalog.py` (35 tests): catalog schema and
+  192/192 completeness, verified/empty Persian names, generator merge semantics
+  plus the maintenance-pass regressions (`--merge` append/abort and the
+  Persian-name validation contract: ZWNJ variants, whitespace variants, merge
+  after an owner Persian edit, merge appends without overwriting Persian
+  names, different-word rejection, structural gate),
+  bilingual and English-only display, "no `None` in display", per-candidate
+  bilingual metadata, Persian exact/fuzzy matching straight from the catalog,
+  the owner edit → reload workflow, CLI confirmation bilingual prompt, API
+  recognize/confirm/health bilingual fields, UNKNOWN behavior, UTF-8 round-trips
+  and legacy backward compatibility. Full suite: 266 tests, all passing.
+
+### Changed
+
+- `display_name` format is `EN (FA)` (was `EN | FA`); generated dynamically from
+  the catalog, never hardcoded.
+- Service version 2.2.1 → 2.3.0 (`config.service_version`).
+- README §6 documents the shipped catalog, the owner workflow for filling
+  `name_fa`, the tooling, and how Nabz should consume `display_name`.
+
+### Fixed (maintenance pass)
+
+- **`generate_catalog.py --merge` validated before it merged** — the script ran
+  the full task-contract `validate_catalog()` on the EXISTING catalog before
+  merging, so the moment a new canonical medicine was added to `labels.csv`
+  (exactly the scenario `--merge` exists for) validation failed on the missing
+  row and the merge could never run. New behavior: the existing catalog is
+  checked for **schema and data integrity first** (exact columns; duplicate
+  `medicine_label` / `medicine_id` stay fatal; any loader warning aborts the
+  merge before writing, because merging only appends and cannot repair existing
+  problems), all owner-entered values are preserved untouched, missing canonical
+  labels are appended, and the **full contract validation runs AFTER** the
+  merged file is written. Validation was not weakened — `--validate` and the
+  post-merge check enforce the same contract as before. Regression tests:
+  `test_merge_appends_label_added_to_labels_csv_after_catalog_was_generated`,
+  `test_merge_still_aborts_on_corrupt_catalog_without_writing`.
+- **README corrections** — stale test count (231 → actual at the time), one leftover
+  `EN | FA` display example replaced with the current `EN (FA)` format,
+  latest-version references updated to 2.3.0, the catalog-tooling section now
+  describes the fixed `--merge` validation order, and the §8 guidance now states
+  explicitly that Nabz **must** render `medicine.display_name` verbatim.
+- **Persian-name validation was byte-for-byte** — `validate_catalog()` compared
+  the verified Persian names against hardcoded exact Unicode strings, so an
+  owner formatting edit failed validation even though it normalizes to the same
+  word (`آموکسی‌سیلین` with ZWNJ vs `آموکسی سیلین` with a space — same compact
+  key), and `--merge` consequently aborted after writing the merged file. The
+  check now compares **compact keys** through the existing Persian
+  normalization utilities (`compact_key`, `detect_script`): formatting variants
+  (ZWNJ/space, Arabic/Persian letter variants, extra whitespace) are accepted,
+  and `VERIFIED_FA` still seeds NEW rows only — nothing invented. Limits kept:
+  structurally invalid Persian (empty / Latin text / digits) is rejected, a
+  DIFFERENT Persian word (different compact key) is NOT auto-approved (renaming
+  a verified entry stays a conscious maintainer decision), nothing is written
+  to `aliases.csv`, and the complete catalog is still validated after merging.
+  Regression tests: `test_persian_name_with_zwnj_passes_validation`,
+  `test_persian_name_with_normal_spaces_passes_validation`,
+  `test_merge_succeeds_after_owner_edits_persian_name`,
+  `test_merge_appends_without_overwriting_existing_persian_names`,
+  `test_different_persian_word_on_verified_row_is_not_auto_approved`,
+  `test_structurally_invalid_persian_rejected_valid_owner_name_accepted`.
+- **Misleading "Nabz needs no modification" claim removed** — from
+  `FINAL_IMPLEMENTATION_REPORT.md` and this changelog: the API already returns
+  bilingual metadata and legacy fields stay compatible, but Nabz must render
+  `medicine.display_name` to show both languages, and the mobile app itself is
+  outside this repository.
+
+### Unchanged (verified by tests)
+
+- Matching thresholds, fuzzy safeguards, UNKNOWN safeguards, `aliases.csv`
+  schema and role, canonical label identity system, PaddleOCR stack, CSV
+  storage (no JSON migration), all existing API fields.
+
+---
+
+## [2.2.1] - 2026-11-30 - Independent re-audit: fixes, cleanup, documentation
+
+A complete second audit (see `AUDIT_REPORT.md`) verified every claim of v2.2.0
+against the source, re-ran the suite and fixed what it found. All changes are
+backward compatible; no threshold changed; the API schema is unchanged.
+
+### Fixed
+
+- **B-3 fuzzy-target hole for Persian-only catalog entries** — `Matcher` excluded a
+  strength-bearing label key from fuzzy targets only when `name_en` was set;
+  entries with ONLY `name_fa` kept digit-polluted keys (e.g. `داروABC500MG`) as
+  fuzzy targets. Either name now makes the name key searchable; regression test
+  added (`test_persian_only_catalog_name_excludes_strength_label_from_fuzzy_targets`).
+- **B-2 unit test required real PaddleOCR** —
+  `test_oversized_upload_via_recognizer_rejected` built a live engine on load.
+  The stub now overrides `load()`; the suite runs fully without paddle (and never
+  downloads models).
+- **B-4 missing OCR engine produced raw tracebacks** — new `OcrEngineError`
+  (with the exact install command) replaces `ModuleNotFoundError` in the CLI and
+  API startup; the CLI also catches `OSError` (unreadable image) for a clean
+  `Error: ...` + exit code 2. Tests: `tests/test_cli.py` (4 cases), OcrEngineError
+  unit test.
+- **B-5 hardcoded 25 MB upload read cap** — the multipart read bound is now derived
+  from `Config.max_upload_mb` (reads at most limit + 1 byte before answering 413).
+
+### Removed (dead code / clutter)
+
+- `NormalizedText` (unused dataclass) and the duplicate `_NON_ALNUM` regex in
+  `normalizer.py`; unused `Dataset.find()` in `dataset_loader.py`; unused imports
+  in `scripts/verify_persian_from_photos.py`, `scripts/make_synthetic_fa.py`,
+  `scripts/ocr_check.py`, `tests/test_protected_tokens.py`, `tests/test_api.py`,
+  `tests/test_image_validation.py`; unused local in `scripts/make_alias_files.py`.
+- Tracked clutter: `out.json`, `out2.json` (stale CLI debug outputs; still in git
+  history), `__pycache__` directories.
+- `.gitignore` now excludes `outputs/` (runtime request logs / benchmark reports).
+
+### Documentation
+
+- **B-1 README rewritten from scratch** — the old file documented a nonexistent
+  `dataset/persian_test/` folder and nothing else. The new README covers
+  objectives, architecture, directory structure, installation, configuration,
+  dataset/catalog formats, adding medicines and aliases, CLI/API usage with
+  request/response examples, UNKNOWN behavior, testing, performance and
+  limitations. Historical CHANGELOG references to absent `docs/` files and
+  `dataset/synthetic_fa/` are historical records of the machines they were made
+  on; the current tree is the source of truth.
+- Stale "(English only)" docstring in `text_extractor.py` corrected.
+- `AUDIT_REPORT.md` / `FINAL_AUDIT_REPORT.md` added (audit trail).
+
+### Testing
+
+- Suite: 225 → **231 tests**, all passing without Paddle (4 s). Added: Persian-only
+  catalog fuzzy regression, 4 CLI contract tests, OcrEngineError unit test.
+  Static analysis (pyflakes) clean on `src/`, `scripts/`, `tests/`, `main.py`,
+  `config.py`.
+
+### Not done (honestly reported)
+
+- Paddle could not be installed in the audit sandbox: the latency numbers could
+  not be re-measured and the two-photo smoke run could not be re-executed. The
+  historical measurements stay attributed to their machine; re-run
+  `scripts/benchmark.py` on the target CPU box.
+
+---
+
+## [2.2.0] - 2026-11-30 - Catalog, strength extraction, bilingual output
+
+Added: `medicine_catalog.csv` + loader validation (duplicate label/id = DatasetError with line; incomplete rows = warnings, no crash);
+`strength.py` (independent strength extraction/comparison); `strength_matcher.py` (proximity linking, MATCH/MISMATCH/NOT_DETECTED/CONFLICT);
+bilingual `medicine` block, `strength`, `alternatives_detail`; selection-required confirmation for unresolved strengths;
+`scripts/validate_dataset.py`; config `catalog_path`, `strength_enabled`, `strength_min_confidence`, `strength_mismatch_penalty`.
+Fixed: region-based support (`region_support`), top-K after prefix gate, raw OCR text removed from request log.
+Changed: generic aliases may map to several strengths of one product family. Backward compatible: all v2.1.0 response fields kept;
+legacy labels without catalog behave as before. Thresholds (60 / 5 / 50) unchanged.
+
+---
+
 ## [2.1.0] — 2026-11-29 · Engineering upgrade, reliability, testing, documentation
 
 Full engineering pass over v2.0.0: every finding of the previous technical

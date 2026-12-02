@@ -13,7 +13,8 @@ STAGES = (
     "normalization",
     "exact_matching",
     "fuzzy_matching",
-    "ranking",
+    "dose_extraction",
+    "decision",
 )
 
 
